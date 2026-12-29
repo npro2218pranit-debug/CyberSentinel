@@ -4,6 +4,8 @@
 
 NIC 2.0 innovation competition project · built by a Class 7 student developer.
 
+**Live site:** https://npro2218pranit-debug.github.io/cyberrakshk/  ·  **Repository:** https://github.com/npro2218pranit-debug/cyberrakshk
+
 CyberSentinel is a defensive cybersecurity dashboard that reads security logs, looks for
 suspicious patterns with five explainable detection engines, combines the signals into
 one 0-100 risk score, and tells you *why* something was flagged and *what to do next*.
