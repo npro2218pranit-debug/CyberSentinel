@@ -1,0 +1,131 @@
+import { useEffect, useMemo, useState } from "react";
+import Header from "./components/Header.jsx";
+import Dashboard from "./components/Dashboard.jsx";
+import AlertsView from "./components/AlertsView.jsx";
+import ModulesView from "./components/ModulesView.jsx";
+import ReportsView from "./components/ReportsView.jsx";
+import AnalyzeView from "./components/AnalyzeView.jsx";
+import { buildDashboard, getReports, resetData, runDemoScan } from "./lib/store.js";
+
+export default function App() {
+  const [view, setView] = useState("dashboard");
+  const [version, setVersion] = useState(0);
+  const [scanning, setScanning] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [alertFocus, setAlertFocus] = useState(null);
+  const [moduleFilter, setModuleFilter] = useState("all");
+
+  const dashboard = useMemo(() => buildDashboard(), [version]);
+  const reports = useMemo(() => getReports(), [version]);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  function notify(kind, text) {
+    setToast({ kind, text, id: Date.now() });
+  }
+
+  function handleDemoScan() {
+    if (scanning) return;
+    setScanning(true);
+    window.setTimeout(() => {
+      try {
+        const result = runDemoScan();
+        setVersion((value) => value + 1);
+        setModuleFilter("all");
+        setAlertFocus(null);
+        setView("dashboard");
+        notify(
+          "success",
+          `Demo scan finished: ${result.alerts.length} alerts raised, risk score ${result.risk.score}/100 (${result.risk.level}).`,
+        );
+      } catch (error) {
+        notify("error", `Demo scan failed: ${error.message}`);
+      } finally {
+        setScanning(false);
+      }
+    }, 450);
+  }
+
+  function handleReset() {
+    resetData();
+    setVersion((value) => value + 1);
+    setAlertFocus(null);
+    setModuleFilter("all");
+    notify("info", "All stored alerts and reports were cleared.");
+  }
+
+  function openModule(moduleId) {
+    setModuleFilter(moduleId || "all");
+    setAlertFocus(null);
+    setView("alerts");
+  }
+
+  return (
+    <div className="app">
+      <Header view={view} onNavigate={setView} alertCount={dashboard.totals.alerts} />
+
+      <main className="main">
+        {view === "dashboard" ? (
+          <Dashboard
+            dashboard={dashboard}
+            scanning={scanning}
+            onDemoScan={handleDemoScan}
+            onReset={handleReset}
+            onOpenModule={openModule}
+            onOpenAlert={(id) => {
+              setAlertFocus(id);
+              setView("alerts");
+            }}
+          />
+        ) : null}
+
+        {view === "alerts" ? (
+          <AlertsView version={version} initialModule={moduleFilter} focusId={alertFocus} />
+        ) : null}
+
+        {view === "modules" ? (
+          <ModulesView
+            onAnalyzed={() => setVersion((value) => value + 1)}
+            notify={notify}
+            onOpenModule={openModule}
+          />
+        ) : null}
+
+        {view === "reports" ? <ReportsView reports={reports} /> : null}
+
+        {view === "analyze" ? (
+          <AnalyzeView
+            onAnalyzed={() => setVersion((value) => value + 1)}
+            notify={notify}
+            onGoToAlerts={() => setView("alerts")}
+          />
+        ) : null}
+      </main>
+
+      <footer className="footer">
+        <div className="footer-inner">
+          <span>
+            <b>CyberSentinel</b> · An Intelligent AI-Powered Cyber Threat Detection and Prevention
+            System
+          </span>
+          <span className="muted">
+            Defensive only · no file execution · no network scanning · runs fully in your browser
+          </span>
+        </div>
+      </footer>
+
+      {toast ? (
+        <div className={`toast toast-${toast.kind}`} role="status">
+          <span>{toast.text}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label="Close notification">
+            ×
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

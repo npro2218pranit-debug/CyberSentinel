@@ -1,0 +1,8 @@
+node_modules/
+dist-ssr/
+*.local
+.DS_Store
+.vscode/
+.idea/
+
+# dist/ is committed on purpose: it is the ready-to-publish website.
