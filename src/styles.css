@@ -1069,6 +1069,63 @@ textarea {
   color: #9fd8e8;
 }
 
+/* -------------------------------------------------------------- safety view */
+
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.check-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.check-icon {
+  color: var(--cyan);
+}
+
+.check-bad .check-icon {
+  color: #fbbf24;
+}
+
+.check-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.check-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.check-detail {
+  font-size: 0.8rem;
+}
+
+.safety-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .safety-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ------------------------------------------------------------ mobile alerts */
 
 .mobile-panel {

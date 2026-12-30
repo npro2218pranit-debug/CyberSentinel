@@ -406,3 +406,13 @@ test("mobile alerts: phone numbers are normalised and an sms link is built", asy
   assert.ok(link.length > 40);
   assert.equal(smsLink("bad", text), "");
 });
+
+/* ------------------------------------------------------------- safety view */
+
+test("safety: a 64-character hash becomes a VirusTotal link, anything else does not", async () => {
+  const { virusTotalLink } = await import("../src/lib/safety.js");
+  const hash = "a".repeat(64);
+  assert.equal(virusTotalLink(hash), `https://www.virustotal.com/gui/file/${hash}`);
+  assert.equal(virusTotalLink("abc"), "");
+  assert.equal(virusTotalLink(""), "");
+});

@@ -6,6 +6,7 @@ import ModulesView from "./components/ModulesView.jsx";
 import ReportsView from "./components/ReportsView.jsx";
 import AnalyzeView from "./components/AnalyzeView.jsx";
 import ConnectorsView from "./components/ConnectorsView.jsx";
+import SafetyView from "./components/SafetyView.jsx";
 import { buildDashboard, getReports, resetData, runDemoScan } from "./lib/store.js";
 import { useI18n } from "./lib/i18n.jsx";
 
@@ -115,6 +116,8 @@ export default function App() {
         {view === "connectors" ? (
           <ConnectorsView onGoToAnalyze={() => setView("analyze")} />
         ) : null}
+
+        {view === "safety" ? <SafetyView /> : null}
       </main>
 
       <footer className="footer">

@@ -8,6 +8,7 @@ const NAV = [
   { id: "reports", key: "nav.reports", icon: "folder" },
   { id: "analyze", key: "nav.analyze", icon: "upload" },
   { id: "connectors", key: "nav.connectors", icon: "plug" },
+  { id: "safety", key: "nav.safety", icon: "shieldCheck" },
 ];
 
 export default function Header({ view, onNavigate, alertCount }) {
