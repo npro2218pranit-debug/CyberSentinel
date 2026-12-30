@@ -219,11 +219,12 @@ export function buildDashboard() {
     modules,
     recent_alerts: alerts.slice(0, 8),
     system: {
-      engine_mode: "Rule-based detection (no trained model yet)",
-      storage: hasStorage() ? "Browser localStorage" : "In-memory (storage blocked)",
+      // codes, not words: the UI translates them (see messages.js)
+      engine_mode: "rule-based",
+      storage: hasStorage() ? "local" : "memory",
       runs_stored: state.runs.length,
       alerts_stored: alerts.length,
-      processing: "100% in your browser - no server, no uploads",
+      processing: "browser",
     },
   };
 }

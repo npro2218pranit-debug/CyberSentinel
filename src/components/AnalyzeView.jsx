@@ -3,6 +3,7 @@ import Icon from "./icons.jsx";
 import { SeverityBadge, formatNumber } from "./ui.jsx";
 import { ENGINES, MODULE_IDS } from "../engines/index.js";
 import { analyze } from "../lib/store.js";
+import { useI18n } from "../lib/i18n.jsx";
 
 function sampleText(moduleId) {
   const engine = ENGINES[moduleId];
@@ -10,6 +11,7 @@ function sampleText(moduleId) {
 }
 
 export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
+  const { t } = useI18n();
   const [moduleId, setModuleId] = useState("network");
   const [text, setText] = useState(() => sampleText("network"));
   const [error, setError] = useState("");
@@ -33,7 +35,7 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
     try {
       parsed = JSON.parse(text);
     } catch (parseError) {
-      setError(`That is not valid JSON: ${parseError.message}`);
+      setError(t("analyze.jsonError", { message: parseError.message }));
       return;
     }
 
@@ -44,18 +46,16 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
     } else if (parsed && typeof parsed === "object" && Array.isArray(parsed[key])) {
       payload = parsed;
     } else {
-      setError(
-        `Expected a JSON array of records, or an object with a "${key}" array. Example: {"${key}": [ ... ]}`,
-      );
+      setError(t("analyze.expected", { key }));
       return;
     }
 
     if (payload[key].length === 0) {
-      setError(`The "${key}" array is empty - add at least one record.`);
+      setError(t("analyze.emptyArray", { key }));
       return;
     }
     if (payload[key].length > 5000) {
-      setError("Too many records in one request (limit 5000). Split the file into smaller parts.");
+      setError(t("analyze.tooMany"));
       return;
     }
 
@@ -66,10 +66,14 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
       onAnalyzed();
       notify(
         outcome.alerts.length > 0 ? "success" : "info",
-        `${engine.name}: ${outcome.alerts.length} alert(s) from ${formatNumber(outcome.run.events_analyzed)} record(s).`,
+        t("app.analyzed", {
+          name: t(`module.${moduleId}.name`),
+          n: outcome.alerts.length,
+          records: formatNumber(outcome.run.events_analyzed),
+        }),
       );
     } catch (runError) {
-      setError(`Analysis failed: ${runError.message}`);
+      setError(t("app.analysisFailed", { message: runError.message }));
     } finally {
       setBusy(false);
     }
@@ -84,7 +88,7 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
       setError("");
       setResult(null);
     };
-    reader.onerror = () => setError("Could not read that file.");
+    reader.onerror = () => setError(t("analyze.fileError"));
     reader.readAsText(file);
     event.target.value = "";
   }
@@ -93,27 +97,28 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
     <div className="view">
       <div className="view-head">
         <div>
-          <h1>Analyse your own log records</h1>
-          <p className="muted">
-            Paste JSON records or load a .json file. Everything is analysed inside this browser tab
-            - nothing is uploaded anywhere.
-          </p>
+          <h1>{t("analyze.title")}</h1>
+          <p className="muted">{t("analyze.sub")}</p>
         </div>
       </div>
 
       <div className="analyze-layout">
         <section className="panel">
           <div className="panel-head">
-            <h2>Records to analyse</h2>
-            <span className="chip">expects: {engine.recordsKey}</span>
+            <h2>{t("analyze.records")}</h2>
+            <span className="chip">{t("analyze.expects", { key: engine.recordsKey })}</span>
           </div>
 
           <div className="form-row">
-            <label htmlFor="module-select">Detection module</label>
-            <select id="module-select" value={moduleId} onChange={(event) => changeModule(event.target.value)}>
+            <label htmlFor="module-select">{t("analyze.module")}</label>
+            <select
+              id="module-select"
+              value={moduleId}
+              onChange={(event) => changeModule(event.target.value)}
+            >
               {MODULE_IDS.map((id) => (
                 <option key={id} value={id}>
-                  {ENGINES[id].name}
+                  {t(`module.${id}.name`)}
                 </option>
               ))}
             </select>
@@ -125,7 +130,7 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
             value={text}
             onChange={(event) => setText(event.target.value)}
             rows={16}
-            aria-label="JSON records"
+            aria-label={t("analyze.records")}
           />
 
           {error ? (
@@ -138,15 +143,15 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
           <div className="form-actions">
             <button className="btn btn-primary" type="button" onClick={handleAnalyse} disabled={busy}>
               {busy ? <span className="spinner" /> : <Icon name="zap" size={16} />}
-              {busy ? "Analysing..." : "Analyse records"}
+              {busy ? t("analyze.analysing") : t("analyze.analyse")}
             </button>
             <button className="btn btn-ghost" type="button" onClick={() => changeModule(moduleId)}>
               <Icon name="refresh" size={16} />
-              Load sample
+              {t("analyze.loadSample")}
             </button>
             <label className="btn btn-ghost file-btn">
               <Icon name="upload" size={16} />
-              Load .json file
+              {t("analyze.loadFile")}
               <input type="file" accept=".json,application/json,text/plain" onChange={handleFile} />
             </label>
           </div>
@@ -154,10 +159,10 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Result</h2>
+            <h2>{t("analyze.result")}</h2>
             {result ? (
               <button className="link" type="button" onClick={onGoToAlerts}>
-                Open in alerts
+                {t("analyze.openAlerts")}
               </button>
             ) : null}
           </div>
@@ -167,18 +172,18 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
               <div className="empty-icon">
                 <Icon name="target" size={26} />
               </div>
-              <h3>No result yet</h3>
-              <p>Analyse some records to see the alerts and the risk explanation.</p>
+              <h3>{t("analyze.noResult")}</h3>
+              <p>{t("analyze.noResultText")}</p>
             </div>
           ) : (
             <>
               <div className="result-risk">
                 <span className={`risk-level level-${result.risk.level}`}>
-                  {result.risk.level.toUpperCase()}
+                  {t(`level.${result.risk.level}`)}
                 </span>
                 <span className="result-score">{result.risk.score}/100</span>
                 <span className="muted">
-                  {formatNumber(result.run.events_analyzed)} records · {result.run.duration_ms} ms
+                  {formatNumber(result.run.events_analyzed)} · {result.run.duration_ms} ms
                 </span>
               </div>
 
@@ -189,7 +194,7 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
               </ul>
 
               {result.alerts.length === 0 ? (
-                <p className="muted">No detection rule fired on these records.</p>
+                <p className="muted">{t("analyze.noRule")}</p>
               ) : (
                 <ul className="result-alerts">
                   {result.alerts.map((alert) => (

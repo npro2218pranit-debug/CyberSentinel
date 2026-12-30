@@ -6,8 +6,10 @@ import ModulesView from "./components/ModulesView.jsx";
 import ReportsView from "./components/ReportsView.jsx";
 import AnalyzeView from "./components/AnalyzeView.jsx";
 import { buildDashboard, getReports, resetData, runDemoScan } from "./lib/store.js";
+import { useI18n } from "./lib/i18n.jsx";
 
 export default function App() {
+  const { t } = useI18n();
   const [view, setView] = useState("dashboard");
   const [version, setVersion] = useState(0);
   const [scanning, setScanning] = useState(false);
@@ -40,10 +42,14 @@ export default function App() {
         setView("dashboard");
         notify(
           "success",
-          `Demo scan finished: ${result.alerts.length} alerts raised, risk score ${result.risk.score}/100 (${result.risk.level}).`,
+          t("app.demoDone", {
+            n: result.alerts.length,
+            score: result.risk.score,
+            level: t(`level.${result.risk.level}`),
+          }),
         );
       } catch (error) {
-        notify("error", `Demo scan failed: ${error.message}`);
+        notify("error", t("app.demoFailed", { message: error.message }));
       } finally {
         setScanning(false);
       }
@@ -55,7 +61,7 @@ export default function App() {
     setVersion((value) => value + 1);
     setAlertFocus(null);
     setModuleFilter("all");
-    notify("info", "All stored alerts and reports were cleared.");
+    notify("info", t("app.cleared"));
   }
 
   function openModule(moduleId) {
@@ -109,12 +115,9 @@ export default function App() {
       <footer className="footer">
         <div className="footer-inner">
           <span>
-            <b>CyberSentinel</b> · An Intelligent AI-Powered Cyber Threat Detection and Prevention
-            System
+            <b>CyberSentinel</b> · {t("app.footerTitle")}
           </span>
-          <span className="muted">
-            Defensive only · no file execution · no network scanning · runs fully in your browser
-          </span>
+          <span className="muted">{t("app.footerTag")}</span>
         </div>
       </footer>
 

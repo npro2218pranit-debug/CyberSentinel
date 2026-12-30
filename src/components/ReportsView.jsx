@@ -1,31 +1,32 @@
 import { useState } from "react";
 import Icon from "./icons.jsx";
 import { EmptyState, SeverityBadge, formatNumber, formatTime } from "./ui.jsx";
-import { ENGINES } from "../engines/index.js";
 import { getReport } from "../lib/store.js";
-
-function moduleLabel(moduleId) {
-  return moduleId === "demo" ? "Full demo scan (all 5 modules)" : ENGINES[moduleId]?.name || moduleId;
-}
+import { useI18n } from "../lib/i18n.jsx";
 
 export default function ReportsView({ reports }) {
+  const { t } = useI18n();
   const [openId, setOpenId] = useState(reports[0]?.id ?? null);
   const detail = openId ? getReport(openId) : null;
+
+  function moduleLabel(moduleId) {
+    return moduleId === "demo" ? t("reports.fullDemo") : t(`module.${moduleId}.name`);
+  }
 
   if (reports.length === 0) {
     return (
       <div className="view">
         <div className="view-head">
           <div>
-            <h1>Detection reports</h1>
-            <p className="muted">Every analysis run is stored here with its risk result.</p>
+            <h1>{t("reports.title")}</h1>
+            <p className="muted">{t("reports.sub")}</p>
           </div>
         </div>
         <section className="panel">
           <EmptyState
             icon={<Icon name="folder" size={26} />}
-            title="No reports yet"
-            text="Run the demo scan or analyse some logs, and the report will appear here."
+            title={t("reports.emptyTitle")}
+            text={t("reports.emptyText")}
           />
         </section>
       </div>
@@ -36,10 +37,10 @@ export default function ReportsView({ reports }) {
     <div className="view">
       <div className="view-head">
         <div>
-          <h1>Detection reports</h1>
-          <p className="muted">Every analysis run is stored here with its risk result and alerts.</p>
+          <h1>{t("reports.title")}</h1>
+          <p className="muted">{t("reports.sub")}</p>
         </div>
-        <span className="chip">{reports.length} runs</span>
+        <span className="chip">{t("reports.runs", { n: reports.length })}</span>
       </div>
 
       <div className="reports-layout">
@@ -55,9 +56,12 @@ export default function ReportsView({ reports }) {
                 <span className="report-main">
                   <span className="report-title">{moduleLabel(report.module)}</span>
                   <span className="report-sub">
-                    {formatTime(report.created_at)} · {formatNumber(report.events_analyzed)} records ·{" "}
-                    {report.alerts_created} alert{report.alerts_created === 1 ? "" : "s"} ·{" "}
-                    {report.source}
+                    {t("reports.meta", {
+                      time: formatTime(report.created_at),
+                      records: formatNumber(report.events_analyzed),
+                      alerts: `${report.alerts_created} ${report.alerts_created === 1 ? t("dash.alertOne") : t("dash.alertMany")}`,
+                      source: report.source,
+                    })}
                   </span>
                 </span>
                 <span className="report-score">
@@ -74,18 +78,21 @@ export default function ReportsView({ reports }) {
             <>
               <div className="detail-head">
                 <span className="chip">{moduleLabel(detail.report.module)}</span>
-                <span className="chip chip-muted">run #{detail.report.id}</span>
+                <span className="chip chip-muted">{t("reports.run", { n: detail.report.id })}</span>
               </div>
               <h2>
-                Risk {detail.report.risk_score}/100 - {detail.report.risk_level.toUpperCase()}
+                {detail.report.risk_score}/100 - {t(`level.${detail.report.risk_level}`)}
               </h2>
               <p className="muted">
-                {formatTime(detail.report.created_at)} · {formatNumber(detail.report.events_analyzed)}{" "}
-                records analysed in {detail.report.duration_ms} ms
+                {formatTime(detail.report.created_at)} ·{" "}
+                {t("reports.analysed", {
+                  records: formatNumber(detail.report.events_analyzed),
+                  ms: detail.report.duration_ms,
+                })}
               </p>
 
               <div className="detail-block">
-                <h3>Why this score</h3>
+                <h3>{t("reports.why")}</h3>
                 <ul className="reasons">
                   {detail.report.risk.explanation.map((line, index) => (
                     <li key={index}>{line}</li>
@@ -95,7 +102,7 @@ export default function ReportsView({ reports }) {
 
               {detail.report.risk.recommendations.length > 0 ? (
                 <div className="detail-block">
-                  <h3>Recommended next steps</h3>
+                  <h3>{t("reports.steps")}</h3>
                   <ul className="reasons">
                     {detail.report.risk.recommendations.map((line, index) => (
                       <li key={index}>{line}</li>
@@ -105,9 +112,9 @@ export default function ReportsView({ reports }) {
               ) : null}
 
               <div className="detail-block">
-                <h3>Alerts in this run ({detail.alerts.length})</h3>
+                <h3>{t("reports.alertsInRun", { n: detail.alerts.length })}</h3>
                 {detail.alerts.length === 0 ? (
-                  <p className="muted">No rule fired on this data.</p>
+                  <p className="muted">{t("reports.none")}</p>
                 ) : (
                   <ul className="mini-alerts">
                     {detail.alerts.map((alert) => (
@@ -124,8 +131,8 @@ export default function ReportsView({ reports }) {
           ) : (
             <EmptyState
               icon={<Icon name="folder" size={24} />}
-              title="Pick a report"
-              text="Select a run on the left to see its risk explanation."
+              title={t("reports.pickTitle")}
+              text={t("reports.pickText")}
             />
           )}
         </aside>

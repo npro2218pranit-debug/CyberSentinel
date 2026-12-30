@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import Icon from "./icons.jsx";
 import { EmptyState, SeverityBadge, ScoreBar, formatTime } from "./ui.jsx";
 import { getAlert, getAlerts } from "../lib/store.js";
-import { ENGINES, MODULE_IDS } from "../engines/index.js";
+import { MODULE_IDS } from "../engines/index.js";
+import { useI18n } from "../lib/i18n.jsx";
 
 const SEVERITIES = ["all", "critical", "high", "medium", "low"];
 
 export default function AlertsView({ version, initialModule = "all", focusId = null }) {
+  const { t } = useI18n();
   const [severity, setSeverity] = useState("all");
   const [module, setModule] = useState(initialModule);
   const [search, setSearch] = useState("");
@@ -25,18 +27,18 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
     [version, severity, module, search],
   );
 
-  const selected = selectedId ? alerts.find((alert) => alert.id === selectedId) || getAlert(selectedId) : null;
+  const selected = selectedId
+    ? alerts.find((alert) => alert.id === selectedId) || getAlert(selectedId)
+    : null;
 
   return (
     <div className="view">
       <div className="view-head">
         <div>
-          <h1>Security alerts</h1>
-          <p className="muted">
-            Every alert shows the reasons it fired, the evidence it looked at and what to do next.
-          </p>
+          <h1>{t("alerts.title")}</h1>
+          <p className="muted">{t("alerts.sub")}</p>
         </div>
-        <span className="chip">{alerts.length} shown</span>
+        <span className="chip">{t("alerts.shown", { n: alerts.length })}</span>
       </div>
 
       <div className="filter-bar">
@@ -44,25 +46,34 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
           <Icon name="search" size={16} />
           <input
             type="search"
-            placeholder="Search title, summary or entity"
+            placeholder={t("alerts.search")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
 
-        <select value={severity} onChange={(event) => setSeverity(event.target.value)} aria-label="Filter by severity">
-          {SEVERITIES.map((level) => (
+        <select
+          value={severity}
+          onChange={(event) => setSeverity(event.target.value)}
+          aria-label={t("alerts.allSeverities")}
+        >
+          <option value="all">{t("alerts.allSeverities")}</option>
+          {["critical", "high", "medium", "low"].map((level) => (
             <option key={level} value={level}>
-              {level === "all" ? "All severities" : level[0].toUpperCase() + level.slice(1)}
+              {t(`sev.${level}`)}
             </option>
           ))}
         </select>
 
-        <select value={module} onChange={(event) => setModule(event.target.value)} aria-label="Filter by module">
-          <option value="all">All modules</option>
+        <select
+          value={module}
+          onChange={(event) => setModule(event.target.value)}
+          aria-label={t("alerts.allModules")}
+        >
+          <option value="all">{t("alerts.allModules")}</option>
           {MODULE_IDS.map((id) => (
             <option key={id} value={id}>
-              {ENGINES[id].short}
+              {t(`module.${id}.name`)}
             </option>
           ))}
         </select>
@@ -72,8 +83,8 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
         <section className="panel">
           <EmptyState
             icon={<Icon name="check" size={26} />}
-            title="No alerts match these filters"
-            text="Run the demo scan from the dashboard, or change the filters above."
+            title={t("alerts.emptyTitle")}
+            text={t("alerts.emptyText")}
           />
         </section>
       ) : (
@@ -105,19 +116,19 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
               <>
                 <div className="detail-head">
                   <SeverityBadge severity={selected.severity} />
-                  <span className="chip">{ENGINES[selected.module]?.name || selected.module}</span>
+                  <span className="chip">{t(`module.${selected.module}.name`)}</span>
                 </div>
                 <h2>{selected.title}</h2>
                 <p className="detail-summary">{selected.summary}</p>
 
                 <div className="detail-score">
-                  <span className="muted">Rule score</span>
+                  <span className="muted">{t("alerts.ruleScore")}</span>
                   <b>{selected.score}/100</b>
                 </div>
                 <ScoreBar score={selected.score} severity={selected.severity} />
 
                 <div className="detail-block">
-                  <h3>Why it was flagged</h3>
+                  <h3>{t("alerts.why")}</h3>
                   <ul className="reasons">
                     {selected.reasons.map((reason, index) => (
                       <li key={index}>{reason}</li>
@@ -126,12 +137,12 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
                 </div>
 
                 <div className="detail-block">
-                  <h3>What to do</h3>
+                  <h3>{t("alerts.todo")}</h3>
                   <p>{selected.recommendation}</p>
                 </div>
 
                 <div className="detail-block">
-                  <h3>Evidence</h3>
+                  <h3>{t("alerts.evidence")}</h3>
                   <dl className="evidence">
                     {Object.entries(selected.evidence || {}).map(([key, value]) => (
                       <div key={key}>
@@ -151,15 +162,15 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
                 </div>
 
                 <div className="detail-block">
-                  <h3>Affected entity</h3>
+                  <h3>{t("alerts.entity")}</h3>
                   <p className="mono">{selected.entity}</p>
                 </div>
               </>
             ) : (
               <EmptyState
                 icon={<Icon name="search" size={24} />}
-                title="Pick an alert"
-                text="Select an alert on the left to see its explanation, evidence and recommendation."
+                title={t("alerts.pickTitle")}
+                text={t("alerts.pickText")}
               />
             )}
           </aside>

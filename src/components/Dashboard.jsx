@@ -1,5 +1,6 @@
 import Icon, { MODULE_ICONS } from "./icons.jsx";
 import { EmptyState, Gauge, SeverityBadge, formatNumber, formatTime, timeAgo } from "./ui.jsx";
+import { useI18n } from "../lib/i18n.jsx";
 
 function Stat({ label, value, icon }) {
   return (
@@ -21,6 +22,7 @@ export default function Dashboard({
   onOpenModule,
   onOpenAlert,
 }) {
+  const { t } = useI18n();
   const { risk, totals, severity_counts, modules, recent_alerts, system } = dashboard;
   const hasData = totals.alerts > 0 || totals.runs > 0;
   const severityTotal =
@@ -31,14 +33,18 @@ export default function Dashboard({
       <section className="hero">
         <div className="panel risk-panel">
           <div className="panel-head">
-            <h2>Overall security risk</h2>
-            <span className="chip">{risk.method}</span>
+            <h2>{t("dash.risk")}</h2>
+            <span className="chip">{t("risk.method")}</span>
           </div>
 
           <div className="risk-body">
-            <Gauge score={risk.score} level={risk.level} />
+            <Gauge
+              score={risk.score}
+              level={risk.level}
+              label={`${t("dash.risk")} ${risk.score}/100`}
+            />
             <div className="risk-info">
-              <div className={`risk-level level-${risk.level}`}>{risk.level.toUpperCase()}</div>
+              <div className={`risk-level level-${risk.level}`}>{t(`level.${risk.level}`)}</div>
               <ul className="explain">
                 {risk.explanation.map((line, index) => (
                   <li key={index}>{line}</li>
@@ -49,7 +55,7 @@ export default function Dashboard({
 
           {risk.recommendations.length > 0 ? (
             <div className="recommend">
-              <h3>Recommended next steps</h3>
+              <h3>{t("dash.recommend")}</h3>
               <ul>
                 {risk.recommendations.map((item, index) => (
                   <li key={index}>{item}</li>
@@ -58,19 +64,23 @@ export default function Dashboard({
             </div>
           ) : null}
 
-          <p className="disclaimer">{risk.disclaimer}</p>
+          <p className="disclaimer">{t("risk.disclaimer")}</p>
         </div>
 
         <div className="hero-side">
           <div className="stat-grid">
-            <Stat label="Events analysed" value={formatNumber(totals.events_analyzed)} icon="activity" />
-            <Stat label="Threats detected" value={formatNumber(totals.alerts)} icon="alert" />
-            <Stat label="Analysis runs" value={formatNumber(totals.runs)} icon="layers" />
-            <Stat label="Last scan" value={timeAgo(totals.last_scan_at)} icon="clock" />
+            <Stat
+              label={t("dash.statEvents")}
+              value={formatNumber(totals.events_analyzed)}
+              icon="activity"
+            />
+            <Stat label={t("dash.statThreats")} value={formatNumber(totals.alerts)} icon="alert" />
+            <Stat label={t("dash.statRuns")} value={formatNumber(totals.runs)} icon="layers" />
+            <Stat label={t("dash.statLast")} value={timeAgo(totals.last_scan_at, t)} icon="clock" />
           </div>
 
           <div className="panel severity-panel">
-            <h3>Alerts by severity</h3>
+            <h3>{t("dash.severity")}</h3>
             <div className="severity-bar">
               {["low", "medium", "high", "critical"].map((level) => {
                 const count = severity_counts[level] || 0;
@@ -81,7 +91,7 @@ export default function Dashboard({
                     key={level}
                     className={`sev-seg sev-${level}`}
                     style={{ width: `${width}%` }}
-                    title={`${count} ${level}`}
+                    title={`${count} ${t(`sev.${level}`)}`}
                   />
                 );
               })}
@@ -90,7 +100,7 @@ export default function Dashboard({
               {["low", "medium", "high", "critical"].map((level) => (
                 <span key={level} className={`legend-item sev-${level}`}>
                   <span className="legend-dot" />
-                  {level} <b>{severity_counts[level] || 0}</b>
+                  {t(`sev.${level}`)} <b>{severity_counts[level] || 0}</b>
                 </span>
               ))}
             </div>
@@ -98,21 +108,18 @@ export default function Dashboard({
 
           <div className="panel demo-panel">
             <div>
-              <h3>Safe demo scan</h3>
-              <p>
-                Runs all five engines on synthetic log data generated inside your browser. No real
-                machine, file or network is touched.
-              </p>
+              <h3>{t("dash.demoTitle")}</h3>
+              <p>{t("dash.demoText")}</p>
             </div>
             <div className="demo-actions">
               <button className="btn btn-primary" type="button" onClick={onDemoScan} disabled={scanning}>
                 {scanning ? <span className="spinner" /> : <Icon name="play" size={16} />}
-                {scanning ? "Scanning..." : "Run demo scan"}
+                {scanning ? t("dash.scanning") : t("dash.runDemo")}
               </button>
               {hasData ? (
                 <button className="btn btn-ghost" type="button" onClick={onReset}>
                   <Icon name="trash" size={16} />
-                  Clear data
+                  {t("dash.clearData")}
                 </button>
               ) : null}
             </div>
@@ -124,12 +131,12 @@ export default function Dashboard({
         <section className="panel">
           <EmptyState
             icon={<Icon name="shield" size={28} />}
-            title="No data analysed yet"
-            text="Run the safe demo scan to see all five detection modules, the risk score and the explanations in action."
+            title={t("dash.emptyTitle")}
+            text={t("dash.emptyText")}
           >
             <button className="btn btn-primary" type="button" onClick={onDemoScan} disabled={scanning}>
               {scanning ? <span className="spinner" /> : <Icon name="play" size={16} />}
-              {scanning ? "Scanning..." : "Run demo scan"}
+              {scanning ? t("dash.scanning") : t("dash.runDemo")}
             </button>
           </EmptyState>
         </section>
@@ -137,8 +144,8 @@ export default function Dashboard({
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Detection modules</h2>
-          <span className="muted">5 engines</span>
+          <h2>{t("dash.modules")}</h2>
+          <span className="muted">{t("dash.engines")}</span>
         </div>
         <div className="module-grid">
           {modules.map((module) => (
@@ -155,16 +162,16 @@ export default function Dashboard({
                 {module.alerts > 0 ? (
                   <SeverityBadge severity={module.top_severity} small />
                 ) : (
-                  <span className="badge badge-small badge-clear">Clear</span>
+                  <span className="badge badge-small badge-clear">{t("sev.clear")}</span>
                 )}
               </span>
-              <span className="module-name">{module.name}</span>
-              <span className="module-desc">{module.description}</span>
+              <span className="module-name">{t(`module.${module.id}.name`)}</span>
+              <span className="module-desc">{t(`module.${module.id}.desc`)}</span>
               <span className="module-foot">
                 <span>
-                  {module.alerts} alert{module.alerts === 1 ? "" : "s"}
+                  {module.alerts} {module.alerts === 1 ? t("dash.alertOne") : t("dash.alertMany")}
                 </span>
-                <span className="module-last">{timeAgo(module.last_run_at)}</span>
+                <span className="module-last">{timeAgo(module.last_run_at, t)}</span>
               </span>
             </button>
           ))}
@@ -173,16 +180,16 @@ export default function Dashboard({
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Recent security alerts</h2>
+          <h2>{t("dash.recent")}</h2>
           <button className="link" type="button" onClick={() => onOpenModule("all")}>
-            View all
+            {t("dash.viewAll")}
           </button>
         </div>
         {recent_alerts.length === 0 ? (
           <EmptyState
             icon={<Icon name="check" size={24} />}
-            title="No alerts yet"
-            text="Alerts appear here as soon as a detection rule fires."
+            title={t("dash.noAlerts")}
+            text={t("dash.noAlertsText")}
           />
         ) : (
           <ul className="alert-list">
@@ -207,29 +214,29 @@ export default function Dashboard({
 
       <section className="panel system-panel">
         <div className="panel-head">
-          <h2>System status</h2>
-          <span className="chip chip-green">Online</span>
+          <h2>{t("dash.system")}</h2>
+          <span className="chip chip-green">{t("dash.online")}</span>
         </div>
         <div className="system-grid">
           <div>
-            <span className="muted">Engine mode</span>
-            <b>{system.engine_mode}</b>
+            <span className="muted">{t("dash.engineMode")}</span>
+            <b>{t("dash.engineModeValue")}</b>
           </div>
           <div>
-            <span className="muted">Storage</span>
-            <b>{system.storage}</b>
+            <span className="muted">{t("dash.storage")}</span>
+            <b>{system.storage === "local" ? t("dash.storageValue") : t("dash.storageBlocked")}</b>
           </div>
           <div>
-            <span className="muted">Runs stored</span>
+            <span className="muted">{t("dash.runsStored")}</span>
             <b>{formatNumber(system.runs_stored)}</b>
           </div>
           <div>
-            <span className="muted">Alerts stored</span>
+            <span className="muted">{t("dash.alertsStored")}</span>
             <b>{formatNumber(system.alerts_stored)}</b>
           </div>
           <div>
-            <span className="muted">Processing</span>
-            <b>{system.processing}</b>
+            <span className="muted">{t("dash.processing")}</span>
+            <b>{t("dash.processingValue")}</b>
           </div>
         </div>
       </section>

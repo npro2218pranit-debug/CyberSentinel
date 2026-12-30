@@ -39,6 +39,9 @@ npm run preview  # serves dist/ locally to check it
 npm test         # runs the 30 unit tests
 ```
 
+Working on the code? [`docs/DEVELOPING.md`](docs/DEVELOPING.md) has the project map, how to
+add a rule, how to add a language, and how a change reaches the live site.
+
 ---
 
 ## 2. Using the dashboard
@@ -56,9 +59,24 @@ npm test         # runs the 30 unit tests
 6. **Reports tab** - the history of every analysis run with its risk score.
 7. **Analyze logs tab** - paste your own JSON log records (or load a `.json` file) and run
    any engine on them. Everything stays in the browser tab.
+8. **Language picker** (header, globe icon) - switch the whole interface between English,
+   हिन्दी, मराठी, தமிழ் and বাংলা. Your choice is remembered on this device, and a first
+   visit follows the browser's own language when it is one we have.
 
 All alerts and reports are stored in the browser's `localStorage`, so they survive a page
 refresh. **Clear data** on the dashboard removes them.
+
+### Languages
+
+The interface speaks **English, Hindi, Marathi, Tamil and Bengali**. Every word is a key in
+`src/lib/locales/`; the components never hard-code a string, so adding a language is one new
+file plus one line in `src/lib/messages.js` (steps in
+[`docs/DEVELOPING.md`](docs/DEVELOPING.md#5-add-a-language)).
+
+What is translated: navigation, headings, buttons, labels, empty states, error messages,
+module names and descriptions, the 27 rule lines, and the risk method and disclaimer.
+What is not: the text an engine writes into an alert when a rule fires (title, reasons,
+evidence) - those stay in English in every language.
 
 ---
 
@@ -135,13 +153,17 @@ cybersentinel/
 │   │   └── index.js           engine registry + runAll()
 │   ├── lib/
 │   │   ├── demoData.js        synthetic demo datasets (no real data)
-│   │   └── store.js           localStorage database + dashboard builder
+│   │   ├── store.js           localStorage database + dashboard builder
+│   │   ├── messages.js        language registry + translate()
+│   │   ├── i18n.jsx           <LanguageProvider> and the useI18n() hook
+│   │   └── locales/           en.js · hi.js · mr.js · ta.js · bn.js (160 keys each)
 │   └── components/            Header, Dashboard, AlertsView, ModulesView,
 │                              ReportsView, AnalyzeView, ui.jsx, icons.jsx
 ├── tests/engines.test.mjs     30 unit tests (node --test)
 ├── docs/
 │   ├── ARCHITECTURE.md        how the pieces fit together
 │   ├── DETECTION_RULES.md     every rule and its score
+│   ├── DEVELOPING.md          developer guide: add a rule, add a language, ship it
 │   ├── DEMO_SCRIPT.md         3-minute competition demo script
 │   └── architecture.svg       architecture diagram
 ├── dist/                      the built, publishable website
@@ -159,6 +181,7 @@ cybersentinel/
 | **Vite 8** | dev server and production build |
 | **localStorage** | the browser "database" for alerts and reports |
 | **Node's built-in test runner** | `npm test` (30 tests) |
+| **Hand-rolled i18n** (`src/lib/i18n.jsx`) | 5 interface languages, no i18n library needed |
 
 > Why no Python / FastAPI / PostgreSQL any more?
 > The first design had a Python backend. It was removed on purpose: the project is meant to

@@ -1,14 +1,17 @@
 import Icon from "./icons.jsx";
+import { useI18n } from "../lib/i18n.jsx";
 
 const NAV = [
-  { id: "dashboard", label: "Dashboard", icon: "activity" },
-  { id: "alerts", label: "Alerts", icon: "alert" },
-  { id: "modules", label: "Modules", icon: "layers" },
-  { id: "reports", label: "Reports", icon: "folder" },
-  { id: "analyze", label: "Analyze logs", icon: "upload" },
+  { id: "dashboard", key: "nav.dashboard", icon: "activity" },
+  { id: "alerts", key: "nav.alerts", icon: "alert" },
+  { id: "modules", key: "nav.modules", icon: "layers" },
+  { id: "reports", key: "nav.reports", icon: "folder" },
+  { id: "analyze", key: "nav.analyze", icon: "upload" },
 ];
 
 export default function Header({ view, onNavigate, alertCount }) {
+  const { t, lang, setLang, languages } = useI18n();
+
   return (
     <header className="header">
       <div className="header-inner">
@@ -18,7 +21,7 @@ export default function Header({ view, onNavigate, alertCount }) {
           </span>
           <span className="brand-text">
             <span className="brand-name">CyberSentinel</span>
-            <span className="brand-tag">AI-powered threat detection</span>
+            <span className="brand-tag">{t("brand.tagline")}</span>
           </span>
         </button>
 
@@ -31,7 +34,7 @@ export default function Header({ view, onNavigate, alertCount }) {
               onClick={() => onNavigate(item.id)}
             >
               <Icon name={item.icon} size={16} />
-              <span>{item.label}</span>
+              <span>{t(item.key)}</span>
               {item.id === "alerts" && alertCount > 0 ? (
                 <span className="nav-count">{alertCount}</span>
               ) : null}
@@ -39,9 +42,25 @@ export default function Header({ view, onNavigate, alertCount }) {
           ))}
         </nav>
 
-        <div className="header-status" title="Everything runs in your browser">
+        <label className="lang-picker">
+          <Icon name="globe" size={16} />
+          <span className="sr-only">{t("nav.language")}</span>
+          <select
+            value={lang}
+            aria-label={t("nav.language")}
+            onChange={(event) => setLang(event.target.value)}
+          >
+            {languages.map((language) => (
+              <option key={language.code} value={language.code}>
+                {language.native}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="header-status" title={t("brand.local")}>
           <span className="dot" />
-          <span>Local &amp; private</span>
+          <span>{t("brand.local")}</span>
         </div>
       </div>
     </header>
