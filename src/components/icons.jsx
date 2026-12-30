@@ -79,6 +79,18 @@ const PATHS = {
     </>
   ),
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </>
+  ),
+  plug: (
+    <>
+      <path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-5 5 5 5 0 0 1-5-5V8z" />
+      <path d="M12 17v4" />
+    </>
+  ),
   upload: (
     <>
       <path d="M12 16V5M7 10l5-5 5 5" />

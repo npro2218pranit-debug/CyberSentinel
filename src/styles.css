@@ -1069,6 +1069,104 @@ textarea {
   color: #9fd8e8;
 }
 
+/* ------------------------------------------------------------ mobile alerts */
+
+.mobile-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-panel h3 {
+  font-size: 0.86rem;
+  margin: 0;
+}
+
+.mobile-panel p {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.mobile-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mobile-row input {
+  flex: 1 1 180px;
+  background: #0d1829;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.mobile-row input:focus {
+  border-color: var(--border-strong);
+}
+
+.mobile-error {
+  color: #fca5a5;
+  font-size: 0.8rem;
+}
+
+.mobile-note {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.small-note {
+  font-size: 0.8rem;
+}
+
+/* ------------------------------------------------------------- connectors */
+
+.connector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.connector-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.connector-card.on {
+  border-color: rgba(34, 211, 238, 0.45);
+}
+
+.connector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.connector-card h2 {
+  font-size: 1rem;
+}
+
+.connector-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  flex: 1;
+}
+
+.connector-foot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.connector-footnote {
+  margin-top: 14px;
+  font-size: 0.85rem;
+}
+
 /* ---------------------------------------------------------------- reports */
 
 .reports-layout {

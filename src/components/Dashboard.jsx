@@ -1,6 +1,16 @@
+import { useState } from "react";
 import Icon, { MODULE_ICONS } from "./icons.jsx";
 import { EmptyState, Gauge, SeverityBadge, formatNumber, formatTime, timeAgo } from "./ui.jsx";
 import { useI18n } from "../lib/i18n.jsx";
+import { getAlerts } from "../lib/store.js";
+import {
+  buildSmsText,
+  getAlertSettings,
+  normalisePhone,
+  seriousAlerts,
+  setAlertSettings,
+  smsLink,
+} from "../lib/notify.js";
 
 function Stat({ label, value, icon }) {
   return (
@@ -10,6 +20,82 @@ function Stat({ label, value, icon }) {
       </span>
       <span className="stat-value">{value}</span>
       <span className="stat-label">{label}</span>
+    </div>
+  );
+}
+
+
+/** Save a mobile number; when a critical alert fires, prepare the SMS. */
+function MobileAlertsPanel({ risk }) {
+  const { t } = useI18n();
+  const [phone, setPhone] = useState(() => getAlertSettings().phone || "");
+  const [saved, setSaved] = useState(() => Boolean(getAlertSettings().phone));
+  const [error, setError] = useState("");
+
+  const criticals = seriousAlerts(getAlerts({ severity: "critical" }));
+  const text = buildSmsText(criticals.slice(0, 3), risk);
+  const link = saved ? smsLink(phone, text) : "";
+
+  function save() {
+    const number = normalisePhone(phone);
+    if (!number) {
+      setError(t("dash.mobileInvalid"));
+      return;
+    }
+    setAlertSettings({ phone: number });
+    setPhone(number);
+    setSaved(true);
+    setError("");
+  }
+
+  function clear() {
+    setAlertSettings({ phone: "" });
+    setPhone("");
+    setSaved(false);
+    setError("");
+  }
+
+  return (
+    <div className="panel mobile-panel">
+      <h3>{t("dash.mobileTitle")}</h3>
+      <p className="muted">{t("dash.mobileText")}</p>
+
+      <div className="mobile-row">
+        <input
+          type="tel"
+          inputMode="tel"
+          placeholder={t("dash.mobilePlaceholder")}
+          value={phone}
+          aria-label={t("dash.mobileTitle")}
+          onChange={(event) => {
+            setPhone(event.target.value);
+            setSaved(false);
+          }}
+        />
+        <button className="btn btn-ghost" type="button" onClick={save}>
+          {t("dash.mobileSave")}
+        </button>
+        {saved ? (
+          <button className="btn btn-ghost" type="button" onClick={clear}>
+            {t("dash.mobileClear")}
+          </button>
+        ) : null}
+      </div>
+
+      {error ? <p className="mobile-error">{error}</p> : null}
+
+      {saved && criticals.length > 0 && link ? (
+        <a className="btn btn-primary" href={link}>
+          <Icon name="alert" size={16} />
+          {t("dash.mobileSend", { n: criticals.length })}
+        </a>
+      ) : null}
+
+      {saved && criticals.length === 0 ? (
+        <p className="muted small-note">{t("dash.mobileNone")}</p>
+      ) : null}
+
+      <p className="mobile-note">{t("dash.mobileNote")}</p>
     </div>
   );
 }
@@ -124,6 +210,8 @@ export default function Dashboard({
               ) : null}
             </div>
           </div>
+
+          <MobileAlertsPanel risk={risk} />
         </div>
       </section>
 

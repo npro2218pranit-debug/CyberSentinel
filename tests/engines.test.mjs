@@ -349,3 +349,60 @@ test("engines: every engine exposes a sample record that its own rules accept", 
     assert.ok(engine.recordsKey === "events" || engine.recordsKey === "files");
   }
 });
+
+/* ------------------------------------------------------------ connectors */
+
+test("connectors: a CSV file becomes records with typed values", async () => {
+  const { csvToRecords, parseCsv } = await import("../src/lib/connectors.js");
+  const csv = 'account,source_ip,success,attempts\nadmin,203.0.113.55,false,14\n"priya, s.",10.0.0.5,true,1\n';
+  const records = csvToRecords(csv);
+  assert.equal(records.length, 2);
+  assert.equal(records[0].account, "admin");
+  assert.equal(records[0].success, false);
+  assert.equal(records[0].attempts, 14);
+  assert.equal(records[1].account, "priya, s.");
+  assert.equal(records[1].success, true);
+  assert.deepEqual(parseCsv("a,b\n1,2").length, 2);
+  assert.equal(csvToRecords("only,a,header").length, 0);
+});
+
+test("connectors: built-ins are on, optional ones start off, planned ones cannot be switched on", async () => {
+  const { CONNECTORS, connectorState, setConnectorEnabled } = await import("../src/lib/connectors.js");
+  const state = connectorState();
+  assert.equal(state.demo, true);
+  assert.equal(state.paste, true);
+  assert.equal(state.csv, false);
+  assert.equal(state.json, false);
+  const planned = CONNECTORS.find((c) => c.kind === "planned");
+  assert.ok(planned && planned.available === false);
+  setConnectorEnabled(planned.id, true);
+  assert.equal(connectorState()[planned.id], false);
+  setConnectorEnabled("csv", true);
+  assert.equal(connectorState().csv, true);
+  setConnectorEnabled("csv", false);
+});
+
+/* ---------------------------------------------------------- mobile alerts */
+
+test("mobile alerts: phone numbers are normalised and an sms link is built", async () => {
+  const { normalisePhone, smsLink, buildSmsText, seriousAlerts } = await import("../src/lib/notify.js");
+  assert.equal(normalisePhone("9876543210"), "+919876543210");
+  assert.equal(normalisePhone("+91 98765 43210"), "+919876543210");
+  assert.equal(normalisePhone("919876543210"), "+919876543210");
+  assert.equal(normalisePhone("12345"), "");
+
+  const criticals = seriousAlerts([
+    { severity: "critical", title: "Mass rename", recommendation: "Disconnect the host." },
+    { severity: "low", title: "Night upload", recommendation: "Check the backup." },
+  ]);
+  assert.equal(criticals.length, 1);
+
+  const text = buildSmsText(criticals, { score: 100, level: "critical" });
+  assert.ok(text.includes("Mass rename"));
+  assert.ok(text.includes("100/100"));
+
+  const link = smsLink("9876543210", text);
+  assert.ok(link.startsWith("sms:+919876543210?body="));
+  assert.ok(link.length > 40);
+  assert.equal(smsLink("bad", text), "");
+});

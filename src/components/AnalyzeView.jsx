@@ -4,6 +4,7 @@ import { SeverityBadge, formatNumber } from "./ui.jsx";
 import { ENGINES, MODULE_IDS } from "../engines/index.js";
 import { analyze } from "../lib/store.js";
 import { useI18n } from "../lib/i18n.jsx";
+import { csvToRecords, isConnectorEnabled } from "../lib/connectors.js";
 
 function sampleText(moduleId) {
   const engine = ENGINES[moduleId];
@@ -19,6 +20,7 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
   const [busy, setBusy] = useState(false);
 
   const engine = useMemo(() => ENGINES[moduleId], [moduleId]);
+  const csvEnabled = isConnectorEnabled("csv");
 
   function changeModule(nextId) {
     setModuleId(nextId);
@@ -82,9 +84,29 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
   function handleFile(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
+
+    const isCsv = file.name.toLowerCase().endsWith(".csv");
+    if (isCsv && !csvEnabled) {
+      setError(t("analyze.csvDisabled"));
+      event.target.value = "";
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
-      setText(String(reader.result || ""));
+      const content = String(reader.result || "");
+      if (isCsv) {
+        // The CSV connector turns the file into JSON records so the user can
+        // check and edit them before analysing.
+        const records = csvToRecords(content);
+        if (records.length === 0) {
+          setError(t("analyze.csvEmpty"));
+          return;
+        }
+        setText(JSON.stringify({ [engine.recordsKey]: records }, null, 2));
+      } else {
+        setText(content);
+      }
       setError("");
       setResult(null);
     };
@@ -154,6 +176,13 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
               {t("analyze.loadFile")}
               <input type="file" accept=".json,application/json,text/plain" onChange={handleFile} />
             </label>
+            {csvEnabled ? (
+              <label className="btn btn-ghost file-btn">
+                <Icon name="upload" size={16} />
+                {t("analyze.loadCsv")}
+                <input type="file" accept=".csv,text/csv" onChange={handleFile} />
+              </label>
+            ) : null}
           </div>
         </section>
 
