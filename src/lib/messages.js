@@ -12,6 +12,7 @@ import hi from "./locales/hi.js";
 import mr from "./locales/mr.js";
 import ta from "./locales/ta.js";
 import bn from "./locales/bn.js";
+import hg from "./locales/hg.js";
 
 /** Add a language: create locales/<code>.js, import it here, add a row. */
 export const LANGUAGES = [
@@ -20,11 +21,14 @@ export const LANGUAGES = [
   { code: "mr", name: "Marathi", native: "मराठी" },
   { code: "ta", name: "Tamil", native: "தமிழ்" },
   { code: "bn", name: "Bengali", native: "বাংলা" },
+  // Hinglish is informal (Roman script), not an official language - it is here
+  // because most of our users already think in it.
+  { code: "hg", name: "Hinglish", native: "Hinglish" },
 ];
 
 export const DEFAULT_LANGUAGE = "en";
 
-export const MESSAGES = { en, hi, mr, ta, bn };
+export const MESSAGES = { en, hi, mr, ta, bn, hg };
 
 export function isLanguage(code) {
   return Object.prototype.hasOwnProperty.call(MESSAGES, code);

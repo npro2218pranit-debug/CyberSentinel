@@ -68,7 +68,9 @@ refresh. **Clear data** on the dashboard removes them.
 
 ### Languages
 
-The interface speaks **English, Hindi, Marathi, Tamil and Bengali**. Every word is a key in
+The interface speaks **English, Hindi, Marathi, Tamil, Bengali and Hinglish**. Hinglish is
+informal (Roman script) and not an official language - it is there because most of our users
+already think in it. Every word is a key in
 `src/lib/locales/`; the components never hard-code a string, so adding a language is one new
 file plus one line in `src/lib/messages.js` (steps in
 [`docs/DEVELOPING.md`](docs/DEVELOPING.md#5-add-a-language)).
