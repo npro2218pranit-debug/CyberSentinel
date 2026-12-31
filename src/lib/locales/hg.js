@@ -325,4 +325,12 @@ export default {
   "safety.lockRemove": "Lock hatao",
   "safety.lockBadPin": "PIN 4 se 6 digits ka hona chahiye.",
   "safety.lockNote": "Ye sirf CyberSentinel ki screen lock karta hai. Web page doosre apps, bank login ya virus install ko nahi rok sakta.",
+
+  "conn.folder.name": "Local folder",
+  "conn.folder.desc": "Is computer par ek folder chuno (Chrome ya Edge). Usme sirf .json aur .csv files dikhti hain, kuch upload nahi hota.",
+  "analyze.pickFolder": "Folder kholo...",
+  "analyze.folderPick": "Us folder ki file",
+  "analyze.folderChoose": "Ek file chuno",
+  "analyze.folderEmpty": "Us folder mein koi .json ya .csv file nahi hai.",
+  "analyze.folderUnsupported": "Ye browser folder nahi khol sakta. Chrome ya Edge use karo, ya file button dabao.",
 };

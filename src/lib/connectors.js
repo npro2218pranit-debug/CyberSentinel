@@ -47,6 +47,14 @@ export const CONNECTORS = [
     descKey: "conn.csv.desc",
   },
   {
+    id: "folder",
+    kind: "optional",
+    optional: true,
+    available: true,
+    nameKey: "conn.folder.name",
+    descKey: "conn.folder.desc",
+  },
+  {
     id: "api",
     kind: "planned",
     optional: true,

@@ -331,4 +331,12 @@ export default {
   "safety.lockRemove": "Remove lock",
   "safety.lockBadPin": "PIN must be 4 to 6 digits.",
   "safety.lockNote": "This locks the CyberSentinel screen only. A web page cannot block other apps, a bank login or a virus install.",
+
+  "conn.folder.name": "Local folder",
+  "conn.folder.desc": "Pick a folder on this computer (Chrome or Edge). Only .json and .csv files inside it are listed, and nothing is uploaded.",
+  "analyze.pickFolder": "Open a folder...",
+  "analyze.folderPick": "File in that folder",
+  "analyze.folderChoose": "Choose a file",
+  "analyze.folderEmpty": "That folder has no .json or .csv files.",
+  "analyze.folderUnsupported": "This browser cannot open folders. Use Chrome or Edge, or use the file button.",
 };

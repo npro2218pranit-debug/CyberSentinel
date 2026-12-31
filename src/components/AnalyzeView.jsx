@@ -21,6 +21,8 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
 
   const engine = useMemo(() => ENGINES[moduleId], [moduleId]);
   const csvEnabled = isConnectorEnabled("csv");
+  const folderEnabled = isConnectorEnabled("folder");
+  const [folderFiles, setFolderFiles] = useState([]);
 
   function changeModule(nextId) {
     setModuleId(nextId);
@@ -78,6 +80,52 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
       setError(t("app.analysisFailed", { message: runError.message }));
     } finally {
       setBusy(false);
+    }
+  }
+
+
+  async function pickFolder() {
+    if (!window.showDirectoryPicker) {
+      setError(t("analyze.folderUnsupported"));
+      return;
+    }
+    try {
+      const directory = await window.showDirectoryPicker();
+      const found = [];
+      for await (const [name, handle] of directory.entries()) {
+        if (handle.kind === "file" && /\.(json|csv)$/i.test(name)) found.push(handle);
+      }
+      if (found.length === 0) {
+        setError(t("analyze.folderEmpty"));
+        return;
+      }
+      setFolderFiles(found);
+      setError("");
+    } catch {
+      // The user closed the picker - nothing to do.
+    }
+  }
+
+  async function openFromFolder(name) {
+    const handle = folderFiles.find((item) => item.name === name);
+    if (!handle) return;
+    try {
+      const file = await handle.getFile();
+      const content = await file.text();
+      if (/\.csv$/i.test(handle.name)) {
+        const records = csvToRecords(content);
+        if (records.length === 0) {
+          setError(t("analyze.csvEmpty"));
+          return;
+        }
+        setText(JSON.stringify({ [engine.recordsKey]: records }, null, 2));
+      } else {
+        setText(content);
+      }
+      setError("");
+      setResult(null);
+    } catch {
+      setError(t("analyze.fileError"));
     }
   }
 
@@ -183,7 +231,31 @@ export default function AnalyzeView({ onAnalyzed, notify, onGoToAlerts }) {
                 <input type="file" accept=".csv,text/csv" onChange={handleFile} />
               </label>
             ) : null}
+            {folderEnabled ? (
+              <button className="btn btn-ghost" type="button" onClick={pickFolder}>
+                <Icon name="folder" size={16} />
+                {t("analyze.pickFolder")}
+              </button>
+            ) : null}
           </div>
+
+          {folderFiles.length > 0 ? (
+            <div className="form-row">
+              <label htmlFor="folder-file">{t("analyze.folderPick")}</label>
+              <select
+                id="folder-file"
+                value=""
+                onChange={(event) => openFromFolder(event.target.value)}
+              >
+                <option value="">{t("analyze.folderChoose")}</option>
+                {folderFiles.map((handle) => (
+                  <option key={handle.name} value={handle.name}>
+                    {handle.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
         </section>
 
         <section className="panel">
