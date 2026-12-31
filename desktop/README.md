@@ -1,4 +1,30 @@
-# CyberSentinel desktop collector
+# CyberSentinel desktop tools
+
+Two small Python programs that read **real** data from your own computer:
+
+| File | What it does |
+|---|---|
+| `collector.py` | one-off scan of a folder / auth log → JSON for the dashboard |
+| `agent.py` | watches folders continuously, prints alerts, quarantines, writes the same JSON |
+
+Both use the same rules and numbers as the browser engines.
+
+## The agent (watching)
+
+```bash
+python agent.py --folder "C:\Users\HP\Downloads"                  # scan once
+python agent.py --folder "C:\Users\HP\Downloads" --watch           # keep watching
+python agent.py --folder "C:\Users\HP\Downloads" --watch --quarantine
+```
+
+- Reads metadata only (name, extension, size, entropy, SHA-256) — never opens, runs or uploads a file.
+- Prints each alert with its score, severity and reasons; appends to `alerts.log`.
+- `--quarantine` moves a High/Critical file into `agent-out/quarantine/` (it does not delete it).
+- Writes `agent-out/malware-records.json` — load it in Analyze logs → Malware File Detection.
+
+Not included yet: desktop pop-up notifications and SMS (SMS needs an API key from a service).
+
+# The collector (one-off)
 
 A small Python script that reads **real** data from your own computer and writes
 JSON files that the CyberSentinel dashboard understands — so you can analyse
