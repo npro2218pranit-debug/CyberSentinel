@@ -1681,3 +1681,9 @@ textarea {
     max-width: none;
   }
 }
+
+.alert-agent {
+  color: var(--cyan);
+  font-size: 0.72rem;
+  margin-right: 6px;
+}

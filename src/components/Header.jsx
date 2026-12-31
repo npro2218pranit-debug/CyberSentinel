@@ -1,5 +1,6 @@
 import Icon from "./icons.jsx";
 import { useI18n } from "../lib/i18n.jsx";
+import { getSession, signOut } from "../lib/account.js";
 
 const NAV = [
   { id: "dashboard", key: "nav.dashboard", icon: "activity" },
@@ -62,8 +63,20 @@ export default function Header({ view, onNavigate, alertCount }) {
 
         <div className="header-status" title={t("brand.local")}>
           <span className="dot" />
-          <span>{t("brand.local")}</span>
+          <span>{getSession() || t("brand.local")}</span>
         </div>
+        {getSession() ? (
+          <button
+            className="link"
+            type="button"
+            onClick={() => {
+              signOut();
+              window.location.reload();
+            }}
+          >
+            {t("auth.signOut")}
+          </button>
+        ) : null}
       </div>
     </header>
   );

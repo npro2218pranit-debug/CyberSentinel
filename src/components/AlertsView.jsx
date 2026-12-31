@@ -5,11 +5,11 @@ import { getAlert, getAlerts } from "../lib/store.js";
 import { MODULE_IDS } from "../engines/index.js";
 import { useI18n } from "../lib/i18n.jsx";
 
-const SEVERITIES = ["all", "critical", "high", "medium", "low"];
+const SEVERITIES = ["verybad", "critical", "high", "medium", "low", "all"];
 
 export default function AlertsView({ version, initialModule = "all", focusId = null }) {
   const { t } = useI18n();
-  const [severity, setSeverity] = useState("all");
+  const [severity, setSeverity] = useState("verybad");
   const [module, setModule] = useState(initialModule);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(focusId);
@@ -57,10 +57,13 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
           onChange={(event) => setSeverity(event.target.value)}
           aria-label={t("alerts.allSeverities")}
         >
-          <option value="all">{t("alerts.allSeverities")}</option>
-          {["critical", "high", "medium", "low"].map((level) => (
+          {SEVERITIES.map((level) => (
             <option key={level} value={level}>
-              {t(`sev.${level}`)}
+              {level === "all"
+                ? t("alerts.allSeverities")
+                : level === "verybad"
+                  ? t("alerts.veryBad")
+                  : t(`sev.${level}`)}
             </option>
           ))}
         </select>
@@ -100,7 +103,10 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
                   <SeverityBadge severity={alert.severity} small />
                   <span className="alert-main">
                     <span className="alert-title">{alert.title}</span>
-                    <span className="alert-sub">{alert.summary}</span>
+                    <span className="alert-sub">
+                      <span className="alert-agent">{t(`module.${alert.module}.name`)}</span>{" "}
+                      {alert.summary}
+                    </span>
                   </span>
                   <span className="alert-meta">
                     <span className="alert-score">{alert.score}</span>

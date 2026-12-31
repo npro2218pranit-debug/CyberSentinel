@@ -8,6 +8,8 @@ import AnalyzeView from "./components/AnalyzeView.jsx";
 import ConnectorsView from "./components/ConnectorsView.jsx";
 import SafetyView from "./components/SafetyView.jsx";
 import LockScreen from "./components/LockScreen.jsx";
+import AuthScreen from "./components/AuthScreen.jsx";
+import { getSession } from "./lib/account.js";
 import { getLock } from "./lib/lock.js";
 import { buildDashboard, getReports, resetData, runDemoScan } from "./lib/store.js";
 import { useI18n } from "./lib/i18n.jsx";
@@ -21,6 +23,7 @@ export default function App() {
   const [alertFocus, setAlertFocus] = useState(null);
   const [moduleFilter, setModuleFilter] = useState("all");
   const [locked, setLocked] = useState(() => getLock().enabled);
+  const [authed, setAuthed] = useState(() => Boolean(getSession()));
 
   const dashboard = useMemo(() => buildDashboard(), [version]);
   const reports = useMemo(() => getReports(), [version]);
@@ -73,6 +76,10 @@ export default function App() {
     setModuleFilter(moduleId || "all");
     setAlertFocus(null);
     setView("alerts");
+  }
+
+  if (!authed) {
+    return <AuthScreen onDone={() => setAuthed(true)} />;
   }
 
   if (locked) {

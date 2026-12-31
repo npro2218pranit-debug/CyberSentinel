@@ -145,7 +145,9 @@ export function resetData() {
 export function getAlerts({ severity = "all", module = "all", search = "" } = {}) {
   const query = search.trim().toLowerCase();
   return getState().alerts.filter((alert) => {
-    if (severity !== "all" && alert.severity !== severity) return false;
+    if (severity === "verybad") {
+      if (alert.severity !== "critical" && alert.severity !== "high") return false;
+    } else if (severity !== "all" && alert.severity !== severity) return false;
     if (module !== "all" && alert.module !== module) return false;
     if (query) {
       const haystack = `${alert.title} ${alert.summary} ${alert.entity}`.toLowerCase();

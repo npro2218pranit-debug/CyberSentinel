@@ -448,3 +448,38 @@ test("lock: a PIN is set, checked and counted when wrong; clues flag a new devic
   assert.equal(lock.getLock().enabled, false);
   delete globalThis.window;
 });
+
+/* ------------------------------------------------------------------ account */
+
+test("account: sign up once, sign in later, OTP is 6 digits, session is remembered", async () => {
+  const store = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    },
+  };
+  const account = await import("../src/lib/account.js");
+
+  assert.equal(account.normaliseEmail("A@B.com "), "a@b.com");
+  assert.equal(account.normaliseEmail("nope"), "");
+  assert.equal(account.hasAccount("a@b.com"), false);
+
+  const created = account.signUp("A@B.com", "9876543210");
+  assert.equal(created.email, "a@b.com");
+  assert.equal(created.phone, "+919876543210");
+  assert.equal(account.hasAccount("a@b.com"), true);
+  assert.equal(account.signUp("a@b.com", "1111111111").phone, "+919876543210"); // no overwrite
+
+  const otp = account.makeOtp();
+  assert.match(otp, /^\d{6}$/);
+
+  assert.equal(account.getSession(), "");
+  account.setSession("a@b.com");
+  assert.equal(account.getSession(), "a@b.com");
+  account.signOut();
+  assert.equal(account.getSession(), "");
+
+  delete globalThis.window;
+});
