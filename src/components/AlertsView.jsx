@@ -123,24 +123,17 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
 
                 <div className="simple-box">
                   <h3>{t("simple.title")}</h3>
-                  <p>{t(`simple.${selected.module}.what`, { entity: selected.entity })}</p>
-                  <p className="muted">{t(`simple.${selected.module}.why`)}</p>
+                  <p>
+                    <b>{t("simple.whatLabel")}</b>{" "}
+                    {t(`simple.${selected.module}.what`, { entity: selected.entity })}
+                  </p>
+                  <p>
+                    <b>{t("simple.whereLabel")}</b> <span className="mono">{selected.entity}</span>
+                  </p>
+                  <p>
+                    <b>{t("simple.damageLabel")}</b> {t(`simple.${selected.module}.why`)}
+                  </p>
                   <p className="simple-sev">{t(`simple.sev.${selected.severity}`)}</p>
-                </div>
-
-                <div className="detail-score">
-                  <span className="muted">{t("alerts.ruleScore")}</span>
-                  <b>{selected.score}/100</b>
-                </div>
-                <ScoreBar score={selected.score} severity={selected.severity} />
-
-                <div className="detail-block">
-                  <h3>{t("alerts.why")}</h3>
-                  <ul className="reasons">
-                    {selected.reasons.map((reason, index) => (
-                      <li key={index}>{reason}</li>
-                    ))}
-                  </ul>
                 </div>
 
                 <div className="detail-block">
@@ -148,30 +141,44 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
                   <p>{selected.recommendation}</p>
                 </div>
 
-                <div className="detail-block">
-                  <h3>{t("alerts.evidence")}</h3>
-                  <dl className="evidence">
-                    {Object.entries(selected.evidence || {}).map(([key, value]) => (
-                      <div key={key}>
-                        <dt>{key}</dt>
-                        <dd>
-                          {Array.isArray(value)
-                            ? value.join(", ") || "-"
-                            : value === null || value === undefined || value === ""
-                              ? "-"
-                              : typeof value === "object"
-                                ? JSON.stringify(value)
-                                : String(value)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+                <details className="more-details">
+                  <summary>{t("alerts.more")}</summary>
 
-                <div className="detail-block">
-                  <h3>{t("alerts.entity")}</h3>
-                  <p className="mono">{selected.entity}</p>
-                </div>
+                  <div className="detail-score">
+                    <span className="muted">{t("alerts.ruleScore")}</span>
+                    <b>{selected.score}/100</b>
+                  </div>
+                  <ScoreBar score={selected.score} severity={selected.severity} />
+
+                  <div className="detail-block">
+                    <h3>{t("alerts.why")}</h3>
+                    <ul className="reasons">
+                      {selected.reasons.map((reason, index) => (
+                        <li key={index}>{reason}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="detail-block">
+                    <h3>{t("alerts.evidence")}</h3>
+                    <dl className="evidence">
+                      {Object.entries(selected.evidence || {}).map(([key, value]) => (
+                        <div key={key}>
+                          <dt>{key}</dt>
+                          <dd>
+                            {Array.isArray(value)
+                              ? value.join(", ") || "-"
+                              : value === null || value === undefined || value === ""
+                                ? "-"
+                                : typeof value === "object"
+                                  ? JSON.stringify(value)
+                                  : String(value)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </details>
               </>
             ) : (
               <EmptyState

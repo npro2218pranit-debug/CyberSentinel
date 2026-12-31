@@ -1069,6 +1069,84 @@ textarea {
   color: #9fd8e8;
 }
 
+/* -------------------------------------------------------------- lock screen */
+
+.lock-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.lock-card h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.lock-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+
+.lock-agent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lock-agent .small {
+  font-size: 0.78rem;
+  margin: 0;
+}
+
+.lock-input {
+  width: 100%;
+  background: #0d1829;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 1rem;
+  outline: none;
+}
+
+.lock-input:focus {
+  border-color: var(--border-strong);
+}
+
+.lock-code-title {
+  font-size: 1rem;
+  margin: 6px 0 0;
+}
+
+.lock-code {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  color: var(--cyan);
+}
+
+.more-details summary {
+  cursor: pointer;
+  color: var(--cyan);
+  font-size: 0.82rem;
+  margin-top: 6px;
+}
+
+.more-details[open] summary {
+  margin-bottom: 10px;
+}
+
 /* ---------------------------------------------------------- plain words box */
 
 .simple-box {

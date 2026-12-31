@@ -2,11 +2,75 @@ import { useMemo, useState } from "react";
 import Icon from "./icons.jsx";
 import { useI18n } from "../lib/i18n.jsx";
 import { runSafetyChecks, virusTotalLink } from "../lib/safety.js";
+import { clearLock, getLock, setPin } from "../lib/lock.js";
 
 const CHECK_IDS = ["https", "csp", "network", "thirdParty", "storage"];
 const TIP_COUNT = 5;
 
-export default function SafetyView() {
+function AppLockPanel({ onLock }) {
+  const { t } = useI18n();
+  const [pin, setPin] = useState("");
+  const [on, setOn] = useState(() => getLock().enabled);
+  const [error, setError] = useState("");
+
+  function save() {
+    if (!setPin(pin)) {
+      setError(t("safety.lockBadPin"));
+      return;
+    }
+    setPin("");
+    setError("");
+    setOn(true);
+  }
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>{t("safety.lockTitle")}</h2>
+        <span className={`chip ${on ? "chip-green" : ""}`}>
+          {on ? t("safety.lockOn") : t("safety.lockOff")}
+        </span>
+      </div>
+      <p className="muted">{t("safety.lockText")}</p>
+
+      <div className="mobile-row">
+        <input
+          type="password"
+          inputMode="numeric"
+          placeholder={t("safety.lockPinPlaceholder")}
+          value={pin}
+          aria-label={t("safety.lockTitle")}
+          onChange={(event) => setPin(event.target.value)}
+        />
+        <button className="btn btn-primary" type="button" onClick={save}>
+          {t("safety.lockSet")}
+        </button>
+        {on ? (
+          <>
+            <button className="btn btn-ghost" type="button" onClick={onLock}>
+              {t("safety.lockNow")}
+            </button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => {
+                clearLock();
+                setOn(false);
+              }}
+            >
+              {t("safety.lockRemove")}
+            </button>
+          </>
+        ) : null}
+      </div>
+
+      {error ? <p className="mobile-error">{error}</p> : null}
+      <p className="mobile-note">{t("safety.lockNote")}</p>
+    </section>
+  );
+}
+
+export default function SafetyView({ onLock }) {
   const { t } = useI18n();
   const [hash, setHash] = useState("");
   const checks = useMemo(() => runSafetyChecks(), []);
@@ -52,6 +116,8 @@ export default function SafetyView() {
           })}
         </ul>
       </section>
+
+      <AppLockPanel onLock={onLock} />
 
       <div className="safety-grid">
         <section className="panel">

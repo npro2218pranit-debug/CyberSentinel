@@ -416,3 +416,35 @@ test("safety: a 64-character hash becomes a VirusTotal link, anything else does 
   assert.equal(virusTotalLink("abc"), "");
   assert.equal(virusTotalLink(""), "");
 });
+
+/* ---------------------------------------------------------------- app lock */
+
+test("lock: a PIN is set, checked and counted when wrong; clues flag a new device or a late hour", async () => {
+  const store = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    },
+  };
+  const lock = await import("../src/lib/lock.js");
+
+  assert.equal(lock.setPin("12"), false);
+  assert.equal(lock.setPin("1234"), true);
+  assert.equal(lock.checkPin("1234"), true);
+  assert.equal(lock.checkPin("9999"), false);
+
+  assert.equal(lock.registerWrong(), 1);
+  assert.equal(lock.registerWrong(), 2);
+  assert.equal(lock.registerWrong(), 3);
+  assert.equal(lock.isSuspicious(lock.identityClues(new Date("2026-12-31T14:00:00"))), true);
+
+  lock.resetWrong();
+  assert.equal(lock.isSuspicious(lock.identityClues(new Date("2026-12-31T14:00:00"))), false);
+  assert.equal(lock.isSuspicious(lock.identityClues(new Date("2026-12-31T02:00:00"))), true);
+
+  lock.clearLock();
+  assert.equal(lock.getLock().enabled, false);
+  delete globalThis.window;
+});
