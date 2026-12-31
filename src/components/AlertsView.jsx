@@ -121,6 +121,13 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
                 <h2>{selected.title}</h2>
                 <p className="detail-summary">{selected.summary}</p>
 
+                <div className="simple-box">
+                  <h3>{t("simple.title")}</h3>
+                  <p>{t(`simple.${selected.module}.what`, { entity: selected.entity })}</p>
+                  <p className="muted">{t(`simple.${selected.module}.why`)}</p>
+                  <p className="simple-sev">{t(`simple.sev.${selected.severity}`)}</p>
+                </div>
+
                 <div className="detail-score">
                   <span className="muted">{t("alerts.ruleScore")}</span>
                   <b>{selected.score}/100</b>

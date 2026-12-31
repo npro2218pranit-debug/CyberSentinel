@@ -282,4 +282,21 @@ export default {
   "safety.vtPlaceholder": "SHA-256 hash (64 characters)",
   "safety.vtOpen": "Open on VirusTotal",
   "safety.vtWhy": "Opens in a new tab. CyberSentinel itself never sends anything anywhere.",
+
+  // ------------------------------------------------------------ plain words
+  "simple.title": "In simple words",
+  "simple.network.what": "The computer {entity} made an unusual connection to the internet.",
+  "simple.network.why": "A strange connection like this can mean someone is trying to control that computer from outside, or send data out.",
+  "simple.malware.what": "The file {entity} looks dangerous.",
+  "simple.malware.why": "Opening a file like this can put a virus on the computer.",
+  "simple.data_theft.what": "A lot of data is going out from {entity} to a place that is not trusted.",
+  "simple.data_theft.why": "This can mean private files are being copied out without permission.",
+  "simple.password.what": "Someone is trying to guess the password for {entity}.",
+  "simple.password.why": "If the guess works, that account can be taken over.",
+  "simple.ransomware.what": "Files on {entity} are changing very fast.",
+  "simple.ransomware.why": "This is how ransomware locks files and asks for money.",
+  "simple.sev.low": "Not urgent, but worth a look.",
+  "simple.sev.medium": "Take a look soon.",
+  "simple.sev.high": "This needs attention today.",
+  "simple.sev.critical": "Very serious - act now.",
 };

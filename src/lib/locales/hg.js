@@ -276,4 +276,21 @@ export default {
   "safety.vtPlaceholder": "SHA-256 hash (64 characters)",
   "safety.vtOpen": "VirusTotal par kholo",
   "safety.vtWhy": "Naye tab mein khulta hai. CyberSentinel khud kahin kuch nahi bhejta.",
+
+  // ------------------------------------------------------------ plain words
+  "simple.title": "Aasan bhasha mein",
+  "simple.network.what": "Computer {entity} ne internet par ek ajeeb connection banaya hai.",
+  "simple.network.why": "Aise connection ka matlab ho sakta hai ki koi bahar se us computer ko control karna chahta hai, ya data bahar bhej raha hai.",
+  "simple.malware.what": "File {entity} khatarnak lag rahi hai.",
+  "simple.malware.why": "Aisi file kholne se computer mein virus aa sakta hai.",
+  "simple.data_theft.what": "{entity} se bahut saara data kisi bharose ke laayak jagah nahi, bahar ja raha hai.",
+  "simple.data_theft.why": "Iska matlab ho sakta hai ki private files bina permission copy ho rahi hain.",
+  "simple.password.what": "Koi {entity} ka password guess karne ki koshish kar raha hai.",
+  "simple.password.why": "Agar password mil gaya to wo account hack ho sakta hai.",
+  "simple.ransomware.what": "{entity} ki files bahut tezi se badal rahi hain.",
+  "simple.ransomware.why": "Ransomware aise hi files lock karke paise maangta hai.",
+  "simple.sev.low": "Emergency nahi, par ek nazar daal lo.",
+  "simple.sev.medium": "Jaldi dekh lo.",
+  "simple.sev.high": "Aaj hi dhyan do.",
+  "simple.sev.critical": "Bahut serious - abhi kuch karo.",
 };
