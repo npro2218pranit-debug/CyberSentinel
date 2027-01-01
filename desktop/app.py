@@ -254,6 +254,7 @@ class App:
         downloads = Path.home() / "Downloads"
         seen: dict[str, float] = {}
         while self.watching:
+            new_criticals: list[dict] = []
             try:
                 for path in downloads.rglob("*"):
                     try:
@@ -270,12 +271,46 @@ class App:
                         result["path"] = str(path)
                         self.queue.put(("hit", result))
                         if result["severity"] == "critical":
-                            self.root.after(0, lambda r=result: messagebox.showwarning(
-                                "CyberSentinel - new dangerous file",
-                                f"{Path(r['path']).name} was downloaded and looks critical ({r['score']}/100)."))
+                            new_criticals.append(result)
             except OSError:
                 pass
+
+            # one warning per pass, never one dialog per file
+            if new_criticals:
+                self._notify_critical_batch(new_criticals)
+
             time.sleep(10)
+
+    def _notify_critical_batch(self, criticals: list[dict]) -> None:
+        """A single popup listing the new critical files (and one email)."""
+        names = ", ".join(Path(r["path"]).name for r in criticals[:10])
+        more = "" if len(criticals) <= 10 else f" (+{len(criticals) - 10} more)"
+        text = f"{len(criticals)} new dangerous file(s) downloaded:\n\n{names}{more}"
+        self.root.after(0, lambda: messagebox.showwarning("CyberSentinel - new dangerous files", text))
+
+        if not self.config["permissions"].get("email", True):
+            return
+        address = self.config.get("email", "").strip()
+        password = self.config.get("smtp_password", "").strip()
+        if not address or not password:
+            return
+
+        notified = set(self.config.get("notified", []))
+        fresh = [(f"{r['path']}|{r['score']}", r) for r in criticals
+                 if f"{r['path']}|{r['score']}" not in notified]
+        if not fresh:
+            return
+
+        body = "New dangerous downloads:\n\n" + "\n".join(
+            f"{Path(r['path']).name} ({r['score']}/100)" for _, r in fresh)
+
+        def worker() -> None:
+            if send_email_smtp(address, password, address,
+                               f"CyberSentinel: {len(fresh)} new dangerous download(s)", body):
+                self.config["notified"] = sorted(notified | {k for k, _ in fresh})
+                save_config(self.config)
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def browse(self) -> None:
         chosen = filedialog.askdirectory(title="Choose a folder to scan")
