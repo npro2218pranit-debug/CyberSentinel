@@ -253,7 +253,20 @@ class App:
     def _watch_worker(self) -> None:
         downloads = Path.home() / "Downloads"
         seen: dict[str, float] = {}
+        first_pass = True
         while self.watching:
+            if first_pass:
+                # remember what is already there - only NEW downloads are reported
+                try:
+                    for path in downloads.rglob("*"):
+                        if path.is_file():
+                            seen[str(path)] = path.stat().st_mtime
+                except OSError:
+                    pass
+                first_pass = False
+                time.sleep(10)
+                continue
+
             new_criticals: list[dict] = []
             try:
                 for path in downloads.rglob("*"):
