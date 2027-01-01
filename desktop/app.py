@@ -213,10 +213,11 @@ class App:
         tk.Checkbutton(opts, text="Quarantine High/Critical files automatically", variable=self.auto_quarantine,
                        fg=MUTED, bg=BG, selectcolor=BG, activebackground=BG).pack(side="left")
 
-        columns = ("severity", "score", "file", "reason")
+        columns = ("severity", "score", "file", "where", "reason")
         self.tree = ttk.Treeview(page, columns=columns, show="headings", height=15)
-        for col, width, text in (("severity", 90, "Severity"), ("score", 60, "Score"),
-                                 ("file", 320, "File"), ("reason", 420, "Why")):
+        for col, width, text in (("severity", 80, "Severity"), ("score", 50, "Score"),
+                                 ("file", 220, "File"), ("where", 300, "Where"),
+                                 ("reason", 330, "Why")):
             self.tree.heading(col, text=text)
             self.tree.column(col, width=width, anchor="w")
         self.tree.pack(fill="both", expand=True, padx=20, pady=8)
@@ -290,6 +291,7 @@ class App:
         self.results.append(result)
         self.tree.insert("", "end", values=(
             result["severity"].upper(), result["score"], Path(result["path"]).name,
+            str(Path(result["path"]).parent),
             result["reasons"][0] if result["reasons"] else "",
         ), tags=(result["severity"],))
         if self.auto_quarantine.get() and result["score"] >= QUARANTINE_FROM_SCORE:
