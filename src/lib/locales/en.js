@@ -419,4 +419,7 @@ export default {
   "auth2.passwordChanged": "Password saved.",
   "auth2.passwordTooShort": "Password must be at least 6 characters.",
   "auth2.wrongCurrent": "Current password is wrong.",
+
+  "conn.open": "Open connectors",
+  "conn.summary": "{n} of {total} connectors are on.",
 };

@@ -413,4 +413,7 @@ export default {
   "auth2.passwordChanged": "Password save ho gaya.",
   "auth2.passwordTooShort": "Password kam se kam 6 characters ka ho.",
   "auth2.wrongCurrent": "Purana password galat hai.",
+
+  "conn.open": "Connectors kholo",
+  "conn.summary": "{total} mein se {n} connectors on hain.",
 };

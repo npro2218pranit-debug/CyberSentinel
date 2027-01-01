@@ -1693,3 +1693,9 @@ textarea {
   gap: 8px;
   align-items: center;
 }
+
+.connector-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

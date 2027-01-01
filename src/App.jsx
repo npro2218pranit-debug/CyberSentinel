@@ -98,10 +98,8 @@ export default function App() {
             onDemoScan={handleDemoScan}
             onReset={handleReset}
             onOpenModule={openModule}
-            onOpenAlert={(id) => {
-              setAlertFocus(id);
-              setView("alerts");
-            }}
+            onOpenModules={() => setView("modules")}
+            onOpenConnectors={() => setView("connectors")}
           />
         ) : null}
 

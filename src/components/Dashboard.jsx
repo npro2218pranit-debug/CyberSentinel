@@ -3,6 +3,7 @@ import Icon, { MODULE_ICONS } from "./icons.jsx";
 import { EmptyState, Gauge, SeverityBadge, formatNumber, formatTime, timeAgo } from "./ui.jsx";
 import { useI18n } from "../lib/i18n.jsx";
 import { getAlerts } from "../lib/store.js";
+import { CONNECTORS, connectorState } from "../lib/connectors.js";
 import {
   buildSmsText,
   getAlertSettings,
@@ -100,13 +101,44 @@ function MobileAlertsPanel({ risk }) {
   );
 }
 
+
+/** A short connector summary; the whole thing lives on the Connectors page. */
+function ConnectorsPanel({ onOpenConnectors }) {
+  const { t } = useI18n();
+  const state = connectorState();
+  const on = CONNECTORS.filter((connector) => state[connector.id]).length;
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>{t("conn.title")}</h2>
+        <button className="link" type="button" onClick={onOpenConnectors}>
+          {t("conn.open")}
+        </button>
+      </div>
+      <div className="connector-summary">
+        {CONNECTORS.map((connector) => (
+          <span
+            key={connector.id}
+            className={`chip ${state[connector.id] ? "chip-green" : ""}`}
+          >
+            {t(connector.nameKey)}
+          </span>
+        ))}
+      </div>
+      <p className="muted small">{t("conn.summary", { n: on, total: CONNECTORS.length })}</p>
+    </section>
+  );
+}
+
 export default function Dashboard({
   dashboard,
   scanning,
   onDemoScan,
   onReset,
   onOpenModule,
-  onOpenAlert,
+  onOpenModules,
+  onOpenConnectors,
 }) {
   const { t } = useI18n();
   const { risk, totals, severity_counts, modules, recent_alerts, system } = dashboard;
@@ -241,7 +273,7 @@ export default function Dashboard({
               key={module.id}
               type="button"
               className={`module-card ${module.status}`}
-              onClick={() => onOpenModule(module.id)}
+              onClick={() => onOpenModules()}
             >
               <span className="module-top">
                 <span className="module-icon">
@@ -266,68 +298,7 @@ export default function Dashboard({
         </div>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>{t("dash.recent")}</h2>
-          <button className="link" type="button" onClick={() => onOpenModule("all")}>
-            {t("dash.viewAll")}
-          </button>
-        </div>
-        {recent_alerts.length === 0 ? (
-          <EmptyState
-            icon={<Icon name="check" size={24} />}
-            title={t("dash.noAlerts")}
-            text={t("dash.noAlertsText")}
-          />
-        ) : (
-          <ul className="alert-list">
-            {recent_alerts.map((alert) => (
-              <li key={alert.id}>
-                <button className="alert-row" type="button" onClick={() => onOpenAlert(alert.id)}>
-                  <SeverityBadge severity={alert.severity} small />
-                  <span className="alert-main">
-                    <span className="alert-title">{alert.title}</span>
-                    <span className="alert-sub">{alert.summary}</span>
-                  </span>
-                  <span className="alert-meta">
-                    <span className="alert-score">{alert.score}</span>
-                    <span className="alert-time">{formatTime(alert.created_at)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="panel system-panel">
-        <div className="panel-head">
-          <h2>{t("dash.system")}</h2>
-          <span className="chip chip-green">{t("dash.online")}</span>
-        </div>
-        <div className="system-grid">
-          <div>
-            <span className="muted">{t("dash.engineMode")}</span>
-            <b>{t("dash.engineModeValue")}</b>
-          </div>
-          <div>
-            <span className="muted">{t("dash.storage")}</span>
-            <b>{system.storage === "local" ? t("dash.storageValue") : t("dash.storageBlocked")}</b>
-          </div>
-          <div>
-            <span className="muted">{t("dash.runsStored")}</span>
-            <b>{formatNumber(system.runs_stored)}</b>
-          </div>
-          <div>
-            <span className="muted">{t("dash.alertsStored")}</span>
-            <b>{formatNumber(system.alerts_stored)}</b>
-          </div>
-          <div>
-            <span className="muted">{t("dash.processing")}</span>
-            <b>{t("dash.processingValue")}</b>
-          </div>
-        </div>
-      </section>
+      <ConnectorsPanel onOpenConnectors={onOpenConnectors} />
     </div>
   );
 }
