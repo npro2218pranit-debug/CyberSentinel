@@ -77,7 +77,14 @@ export default function App() {
 
         if (fresh.length > 0 && recipients.length > 0 && isAllowed("email") && mailerConfigured()) {
           const subject = `CyberSentinel: ${fresh.length} critical alert(s)`;
-          const body = buildSmsText(fresh.slice(0, 3), result.risk);
+          const body = [
+            `CyberSentinel found ${fresh.length} critical alert(s). Risk ${result.risk.score}/100 (${result.risk.level.toUpperCase()}).`,
+            "",
+            ...fresh.map(
+              (alert) =>
+                `- ${alert.title} | where: ${alert.entity} | score ${alert.score}/100 | do: ${alert.recommendation}`,
+            ),
+          ].join("\n");
           recipients.forEach((to) => {
             sendEmail(to, subject, body).then((sent) => {
               if (sent.ok) notify("info", t("app.alertEmailed", { email: to }));

@@ -429,9 +429,11 @@ class App:
         if not fresh:
             return
 
-        names = ", ".join(Path(r["path"]).name for _, r in fresh)
         subject = f"CyberSentinel: {len(fresh)} critical alert(s)"
-        body = f"{len(fresh)} critical file(s) found: {names}"
+        body = "CyberSentinel found these critical files:\n\n" + "\n".join(
+            f"- {Path(r['path']).name} | where: {Path(r['path']).parent} | score {r['score']}/100 | "
+            f"{r['reasons'][0] if r.get('reasons') else ''}"
+            for _, r in fresh)
 
         def worker() -> None:
             if send_email_smtp(address, password, address, subject, body):
