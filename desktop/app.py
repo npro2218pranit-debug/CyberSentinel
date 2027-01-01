@@ -33,6 +33,7 @@ from extras import (  # noqa: E402
     scan_data_breach,
     scan_email,
     scan_email_fraud,
+    scan_failed_logins,
     set_autostart,
 )
 
@@ -240,6 +241,8 @@ class App:
                   bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="right", padx=8)
         tk.Button(bottom, text="Data breach check", command=self.check_breach,
                   bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="left")
+        tk.Button(bottom, text="Password attack check", command=self.check_passwords,
+                  bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="left", padx=8)
 
 
     def toggle_watch(self) -> None:
@@ -497,6 +500,43 @@ class App:
         threading.Thread(target=worker, daemon=True).start()
 
     # --------------------------------------------------------------- alerts
+
+    def check_passwords(self) -> None:
+        """Look for brute-force patterns in this computer's login log."""
+        self.set_status("Checking the login log for repeated failed logins...")
+
+        def worker() -> None:
+            try:
+                hits = scan_failed_logins()
+            except Exception as exc:  # noqa: BLE001
+                self.root.after(0, lambda e=exc: messagebox.showerror("CyberSentinel", f"Could not read the login log: {e}"))
+                return
+            self.root.after(0, lambda: self._password_done(hits))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _password_done(self, hits: list[dict]) -> None:
+        if not hits:
+            messagebox.showinfo("CyberSentinel - password attack check",
+                                "No repeated failed logins found (needs the login log / admin rights on Windows).")
+            self.set_status("Password attack check finished: nothing found")
+            return
+        lines = [f"{h['reason']}" for h in hits[:15]]
+        messagebox.showwarning("CyberSentinel - password attack check",
+                               "Possible password attack:\n\n" + "\n".join(lines))
+        self.set_status(f"Password attack check: {len(hits)} suspicious login source(s)")
+
+        if self.config["permissions"].get("email", True):
+            address = self.config.get("email", "").strip()
+            password = self.config.get("smtp_password", "").strip()
+            if address and password:
+                body = "Possible password attack detected:\n\n" + "\n".join(lines)
+                threading.Thread(
+                    target=lambda: send_email_smtp(address, password, address,
+                                                   "CyberSentinel: possible password attack", body),
+                    daemon=True,
+                ).start()
+
     def _page_alerts(self) -> None:
         page = self.pages["alerts"]
         tk.Label(page, text=tr(self.lang, "alerts.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))

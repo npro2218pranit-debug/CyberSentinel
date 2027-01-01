@@ -327,3 +327,77 @@ def send_sms(number: str, message: str, api_key: str) -> bool:
         return bool(data.get("return"))
     except Exception:  # noqa: BLE001
         return False
+
+
+# ---------------------------------------------------- password attack check
+
+FAILED_LOGIN_PATTERNS = [
+    re.compile(r"Failed password for (?:invalid user )?(?P<user>[\w.-]+) from (?P<ip>[\d.:a-fA-F]+)"),
+    re.compile(r"authentication failure; .*?rhost=(?P<ip>[\d.:a-fA-F]+).*?user=(?P<user>[\w.-]+)"),
+]
+
+
+def _failed_logins_from_text(text: str) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    for line in text.splitlines():
+        for pattern in FAILED_LOGIN_PATTERNS:
+            match = pattern.search(line)
+            if match:
+                found.append((match.group("user"), match.group("ip")))
+                break
+    return found
+
+
+def scan_failed_logins() -> list[dict]:
+    """Look for brute-force patterns in the login logs this computer keeps."""
+    import subprocess
+    import sys
+
+    pairs: list[tuple[str, str]] = []
+    source = ""
+
+    for candidate in ("/var/log/auth.log", "/var/log/secure"):
+        path = Path(candidate)
+        try:
+            if path.exists():
+                pairs.extend(_failed_logins_from_text(path.read_text(errors="ignore")))
+                source = candidate
+        except OSError:
+            continue
+
+    if not pairs and sys.platform == "win32":
+        try:
+            done = subprocess.run(
+                ["wevtutil", "qe", "Security", "/q:*[System[EventID=4625]]", "/c:200", "/f:text"],
+                capture_output=True, text=True, timeout=30)
+            text = done.stdout or ""
+            user = ip = ""
+            for line in text.splitlines():
+                low = line.lower()
+                if "account name:" in low:
+                    user = line.split(":", 1)[-1].strip()
+                elif "source network address:" in low:
+                    ip = line.split(":", 1)[-1].strip()
+                    if user and ip:
+                        pairs.append((user, ip))
+                        user = ip = ""
+            source = "Windows Security log (4625)"
+        except Exception:  # noqa: BLE001
+            pass
+
+    if not pairs:
+        return []
+
+    counts: dict[tuple[str, str], int] = {}
+    for user, ip in pairs:
+        counts[(user, ip)] = counts.get((user, ip), 0) + 1
+
+    findings = []
+    for (user, ip), count in sorted(counts.items(), key=lambda item: -item[1]):
+        if count >= 5:
+            findings.append({
+                "account": user, "ip": ip, "count": count,
+                "reason": f"{count} failed logins for '{user}' from {ip}",
+                "source": source,
+            })
+    return findings
