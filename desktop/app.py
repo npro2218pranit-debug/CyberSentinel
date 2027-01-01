@@ -628,6 +628,7 @@ class App:
         self.setting_vars: dict[str, tk.StringVar] = {}
         for key, label, hint in (
             ("email", "Email", "your Gmail address"),
+            ("backup_email", "Backup email", "second address (OTP goes here too)"),
             ("phone", "Mobile number", "for notifications (saved)"),
             ("smtp_password", "Gmail app password", "16 letters, from Google Account -> Security"),
             ("assistant_key", "Assistant key", "OpenRouter API key (sk-or-...)"),
@@ -758,8 +759,13 @@ def main() -> None:
              bd=0).pack(pady=6, ipady=6)
 
     mobile_var = tk.StringVar(value=config.get("phone", ""))
-    tk.Label(frame, text="Mobile number (for the OTP)", fg=MUTED, bg=BG).pack()
+    tk.Label(frame, text="Mobile number (for notifications)", fg=MUTED, bg=BG).pack()
     tk.Entry(frame, textvariable=mobile_var, width=40, bg=PANEL, fg=INK, insertbackground=INK,
+             bd=0).pack(pady=6, ipady=6)
+
+    backup_var = tk.StringVar(value=config.get("backup_email", ""))
+    tk.Label(frame, text="Backup email (optional)", fg=MUTED, bg=BG).pack()
+    tk.Entry(frame, textvariable=backup_var, width=40, bg=PANEL, fg=INK, insertbackground=INK,
              bd=0).pack(pady=6, ipady=6)
 
     lang_var = tk.StringVar(value=lang)
@@ -776,26 +782,40 @@ def main() -> None:
         App(root)
 
     def create_account() -> None:
-        number = mobile_var.get().strip()
         email = email_var.get().strip()
+        backup = backup_var.get().strip()
+        number = mobile_var.get().strip()
         if not email:
             messagebox.showwarning("CyberSentinel", "Enter your email first.")
             return
-        key = config.get("sms_key", "").strip()
-        code = str(random.randint(100000, 999999))
-        sent = bool(key and number and send_sms(number, f"CyberSentinel OTP: {code}", key))
-        if not sent:
+
+        address = config.get("email", "").strip() or email
+        password = config.get("smtp_password", "").strip()
+        if not password:
             messagebox.showinfo(
                 "CyberSentinel",
-                "To receive the OTP on your mobile, add your Fast2SMS API key in Settings "
-                "(Settings -> SMS key). Without it the code cannot be texted.",
+                "To receive the OTP by email, add your Gmail address and app password in "
+                "Settings first (Settings -> Gmail app password).",
             )
             return
-        entered = simpledialog.askstring("CyberSentinel", "Enter the 6-digit OTP sent to your mobile:")
+
+        code = str(random.randint(100000, 999999))
+        subject = "CyberSentinel OTP"
+        body = f"Your CyberSentinel code is {code}. It expires in 10 minutes."
+        sent = send_email_smtp(address, password, email, subject, body)
+        if backup:
+            send_email_smtp(address, password, backup, subject, body)   # backup copy
+        if not sent:
+            messagebox.showerror("CyberSentinel", "Could not send the OTP email. Check the Gmail app password.")
+            return
+        messagebox.showinfo("CyberSentinel", "OTP sent to " + email + ((" and " + backup) if backup else ""))
+        entered = simpledialog.askstring("CyberSentinel", "Enter the 6-digit OTP from your email:")
         if entered != code:
             messagebox.showerror("CyberSentinel", "Wrong OTP.")
             return
-        messagebox.showinfo("CyberSentinel", "Number verified.")
+        messagebox.showinfo("CyberSentinel", "Email verified.")
+        config["phone"] = number
+        config["backup_email"] = backup
         go()
 
     tk.Button(frame, text="Create an account", command=create_account, bg=CYAN, fg="#04121a",
