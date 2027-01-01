@@ -64,14 +64,33 @@ export default function App() {
         // critical alerts -> email the saved address, if allowed and set up
         const criticals = result.alerts.filter((alert) => alert.severity === "critical");
         const recipients = [getSession(), getSecurityEmail()].filter(Boolean);
-        if (criticals.length > 0 && recipients.length > 0 && isAllowed("email") && mailerConfigured()) {
-          const subject = `CyberSentinel: ${criticals.length} critical alert(s)`;
-          const body = buildSmsText(criticals.slice(0, 3), result.risk);
+
+        // one email per alert, ever - remember the ones already sent
+        const SENT_KEY = "cybersentinel.emailed.v1";
+        let sentIds = [];
+        try {
+          sentIds = JSON.parse(window.localStorage.getItem(SENT_KEY) || "[]");
+        } catch {
+          sentIds = [];
+        }
+        const fresh = criticals.filter((alert) => !sentIds.includes(alert.id));
+
+        if (fresh.length > 0 && recipients.length > 0 && isAllowed("email") && mailerConfigured()) {
+          const subject = `CyberSentinel: ${fresh.length} critical alert(s)`;
+          const body = buildSmsText(fresh.slice(0, 3), result.risk);
           recipients.forEach((to) => {
             sendEmail(to, subject, body).then((sent) => {
               if (sent.ok) notify("info", t("app.alertEmailed", { email: to }));
             });
           });
+          try {
+            window.localStorage.setItem(
+              SENT_KEY,
+              JSON.stringify([...sentIds, ...fresh.map((alert) => alert.id)].slice(-500)),
+            );
+          } catch {
+            // storage blocked - nothing to remember
+          }
         }
       } catch (error) {
         notify("error", t("app.demoFailed", { message: error.message }));

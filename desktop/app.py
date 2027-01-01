@@ -314,19 +314,33 @@ class App:
                                    f"{critical} critical file(s) found. See the Alerts page.")
 
     def _email_critical(self, critical: int) -> None:
-        """Email the saved address about critical alerts (if allowed + set up)."""
+        """Email the saved address once per critical file (never twice for the same file)."""
         if not self.config["permissions"].get("email", True):
             return
         address = self.config.get("email", "").strip()
         password = self.config.get("smtp_password", "").strip()
         if not address or not password:
             return
-        names = ", ".join(Path(r["path"]).name for r in self.results if r["severity"] == "critical")
-        subject = f"CyberSentinel: {critical} critical alert(s)"
-        body = f"{critical} critical file(s) found: {names}"
+
+        notified = set(self.config.get("notified", []))
+        fresh = []
+        for r in self.results:
+            if r["severity"] != "critical":
+                continue
+            key = f"{r['path']}|{r['score']}"
+            if key not in notified:
+                fresh.append((key, r))
+        if not fresh:
+            return
+
+        names = ", ".join(Path(r["path"]).name for _, r in fresh)
+        subject = f"CyberSentinel: {len(fresh)} critical alert(s)"
+        body = f"{len(fresh)} critical file(s) found: {names}"
 
         def worker() -> None:
             if send_email_smtp(address, password, address, subject, body):
+                self.config["notified"] = sorted(notified | {k for k, _ in fresh})
+                save_config(self.config)
                 self.root.after(0, lambda: self.set_status("Critical alert emailed to " + address))
 
         threading.Thread(target=worker, daemon=True).start()
