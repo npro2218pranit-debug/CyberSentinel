@@ -442,4 +442,23 @@ export default {
 
   "perm.emailExtraPlaceholder": "Scan alerts ke liye doosra email",
   "perm.emailExtraSave": "Email save karo",
+
+  "nav.assistant": "Assistant",
+  "assist.title": "Assistant",
+  "assist.sub": "CyberSentinel, alerts ya aage kya karna hai - kuch bhi pucho.",
+  "assist.settings": "Assistant settings",
+  "assist.settingsTitle": "Assistant ko jodo",
+  "assist.settingsNote": "OpenRouter API key daalo. Ye sirf is browser mein rehti hai aur chat karte waqt OpenRouter ko jaati hai.",
+  "assist.keyPlaceholder": "OpenRouter API key (sk-or-...)",
+  "assist.save": "Save karo",
+  "assist.empty": "Kuch bhi pucho - neeche suggestion try karo.",
+  "assist.you": "Tum",
+  "assist.bot": "CyberSentinel",
+  "assist.placeholder": "Kuch pucho...",
+  "assist.send": "Bhejo",
+  "assist.noKey": "Pehle API key daalo (Assistant settings).",
+  "assist.failed": "Assistant error: {message}",
+  "assist.q1": "Risk score aasan bhasha mein samjhao",
+  "assist.q2": "Malware alert ka matlab kya hai?",
+  "assist.q3": "Critical alert ke baad kya karna chahiye?",
 };

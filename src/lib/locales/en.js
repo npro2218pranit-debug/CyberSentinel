@@ -448,4 +448,23 @@ export default {
 
   "perm.emailExtraPlaceholder": "Another email for scan alerts",
   "perm.emailExtraSave": "Save email",
+
+  "nav.assistant": "Assistant",
+  "assist.title": "Assistant",
+  "assist.sub": "Ask anything about CyberSentinel, the alerts, or what to do next.",
+  "assist.settings": "Assistant settings",
+  "assist.settingsTitle": "Connect the assistant",
+  "assist.settingsNote": "Paste an OpenRouter API key. It is kept in this browser only and sent to OpenRouter when you chat.",
+  "assist.keyPlaceholder": "OpenRouter API key (sk-or-...)",
+  "assist.save": "Save",
+  "assist.empty": "Ask me anything - try a suggestion below.",
+  "assist.you": "You",
+  "assist.bot": "CyberSentinel",
+  "assist.placeholder": "Ask something...",
+  "assist.send": "Send",
+  "assist.noKey": "Add an API key first (Assistant settings).",
+  "assist.failed": "Assistant error: {message}",
+  "assist.q1": "Explain the risk score in simple words",
+  "assist.q2": "What does a malware alert mean?",
+  "assist.q3": "What should I do after a critical alert?",
 };

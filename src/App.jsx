@@ -7,6 +7,7 @@ import ReportsView from "./components/ReportsView.jsx";
 import AnalyzeView from "./components/AnalyzeView.jsx";
 import ConnectorsView from "./components/ConnectorsView.jsx";
 import SafetyView from "./components/SafetyView.jsx";
+import AssistantView from "./components/AssistantView.jsx";
 import LockScreen from "./components/LockScreen.jsx";
 import AuthScreen from "./components/AuthScreen.jsx";
 import { getSession } from "./lib/account.js";
@@ -146,6 +147,8 @@ export default function App() {
         ) : null}
 
         {view === "safety" ? <SafetyView onLock={() => setLocked(true)} /> : null}
+
+        {view === "assistant" ? <AssistantView /> : null}
       </main>
 
       <footer className="footer">

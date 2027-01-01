@@ -13,7 +13,7 @@ import react from "@vitejs/plugin-react";
  *   script-src 'self'       no inline <script>, no third-party scripts
  *   style-src 'self' 'unsafe-inline'   React writes style="" attributes
  *   img-src 'self' data:    icons and inline SVG only
- *   connect-src 'self' https://api.emailjs.com   only EmailJS may be called (to send a code)
+ *   connect-src 'self' https://api.emailjs.com https://openrouter.ai   only EmailJS may be called (to send a code)
  *   object-src 'none', base-uri 'none', form-action 'none'
  *
  * It is not added in `npm run dev`, because Vite's dev server needs inline

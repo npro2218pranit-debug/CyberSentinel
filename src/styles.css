@@ -1767,3 +1767,46 @@ textarea {
 .permission-email {
   margin-top: 8px;
 }
+
+.assistant-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 46vh;
+  overflow: auto;
+}
+
+.chat-user,
+.chat-assistant {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.chat-user {
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.chat-assistant {
+  background: rgba(52, 211, 153, 0.06);
+}
+
+.chat-list p {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+.assist-suggestions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
