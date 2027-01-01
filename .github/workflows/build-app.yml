@@ -1,4 +1,4 @@
-name: Build CyberSentinel desktop app (Windows .exe)
+name: Build CyberSentinel desktop app (Windows)
 
 on:
   push:
@@ -16,8 +16,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyinstaller
-      - run: pyinstaller --onefile --windowed --name CyberSentinel desktop/app.py
+      # --onedir (a folder of files) is flagged far less often by antivirus
+      # than --onefile (one packed exe), which is what heuristics dislike.
+      - run: pyinstaller --onedir --windowed --name CyberSentinel desktop/app.py
+      - run: Compress-Archive -Path dist\CyberSentinel\* -DestinationPath CyberSentinel-windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: CyberSentinel-windows
-          path: dist/CyberSentinel.exe
+          path: CyberSentinel-windows.zip
