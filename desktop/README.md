@@ -7,6 +7,7 @@ Two small Python programs that read **real** data from your own computer:
 | `collector.py` | one-off scan of a folder / auth log → JSON for the dashboard |
 | `agent.py` | watches folders continuously, prints alerts, quarantines, writes the same JSON |
 | `app.py` | the same scanner in a desktop window: pick a folder, Scan now, quarantine, Defender scan |
+| `extras.py` | desktop-only extras: Gmail IMAP check, Chrome/Edge download history, start with Windows |
 
 Both use the same rules and numbers as the browser engines.
 
@@ -20,6 +21,16 @@ A window with: folder picker, **Scan now**, a table of alerts (severity colour,
 score, file, reason), **Quarantine selected** (moves the file to
 `~/CyberSentinel-quarantine`), and **Defender scan** (runs Windows Defender's
 `MpCmdRun.exe` on the selected file if it exists).
+
+### Desktop-only extras (things a web page cannot do)
+
+- **Check email (Gmail IMAP)** — reads the last 25 messages and lists attachment
+  names that are dangerous types or double extensions (e.g. `invoice.pdf.exe`).
+  Needs a Gmail **app password** (Google Account -> Security -> App passwords).
+- **Browser downloads** — reads Chrome/Edge's own download list and flags files
+  with dangerous extensions.
+- **Start with Windows** — adds the app to the current user's Run key.
+- **Critical alert pop-up** — a warning box plus a beep when a critical file is found.
 
 Make a single .exe (no Python needed on that PC):
 

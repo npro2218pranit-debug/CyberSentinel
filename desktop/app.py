@@ -25,12 +25,13 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 import tkinter as tk
 
 # the rules live in agent.py so the terminal agent and the window never disagree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent import QUARANTINE_FROM_SCORE, score_file  # noqa: E402
+from extras import scan_browser_downloads, scan_email, set_autostart  # noqa: E402
 
 COLOURS = {
     "critical": "#b91c1c",
@@ -80,6 +81,15 @@ class CyberSentinelApp:
         self.auto_quarantine = tk.BooleanVar(value=False)
         tk.Checkbutton(opts, text="Quarantine High/Critical files automatically",
                        variable=self.auto_quarantine, fg="#8b9db8", bg="#0b1220",
+                       selectcolor="#0b1220", activebackground="#0b1220").pack(side="left")
+
+        extras_row = tk.Frame(self.root, bg="#0b1220")
+        extras_row.pack(fill="x", padx=16, pady=(4, 0))
+        tk.Button(extras_row, text="Check email (Gmail IMAP)", command=self.check_email).pack(side="left")
+        tk.Button(extras_row, text="Browser downloads", command=self.check_downloads).pack(side="left", padx=8)
+        self.autostart = tk.BooleanVar(value=False)
+        tk.Checkbutton(extras_row, text="Start with Windows", variable=self.autostart,
+                       command=self.toggle_autostart, fg="#8b9db8", bg="#0b1220",
                        selectcolor="#0b1220", activebackground="#0b1220").pack(side="left")
 
         columns = ("severity", "score", "file", "reason")
@@ -175,6 +185,14 @@ class CyberSentinelApp:
         self.status.config(
             text=f"Scanned {scanned} files · {len(self.results)} alerts · {critical} critical"
         )
+        if critical:
+            try:
+                import winsound
+                winsound.MessageBeep()
+            except Exception:  # noqa: BLE001
+                pass
+            names = ", ".join(Path(r["path"]).name for r in self.results if r["severity"] == "critical")[:200]
+            messagebox.showwarning("CyberSentinel - critical alert", f"{critical} critical file(s):\n{names}")
 
     def _selected_result(self) -> dict | None:
         item = self.tree.selection()
@@ -216,6 +234,49 @@ class CyberSentinelApp:
             messagebox.showinfo("Defender", (completed.stdout or completed.stderr or "done")[-600:])
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("Defender", str(exc))
+
+    # ------------------------------------------------------- desktop extras
+    def check_email(self) -> None:
+        address = simpledialog.askstring("CyberSentinel", "Gmail address:", parent=self.root)
+        if not address:
+            return
+        password = simpledialog.askstring(
+            "CyberSentinel", "Gmail app password (not your normal password):",
+            parent=self.root, show="*",
+        )
+        if not password:
+            return
+        self.status.config(text="Reading the last 25 emails...")
+
+        def worker() -> None:
+            try:
+                hits = scan_email(address, password, limit=25)
+                if hits:
+                    lines = [f"{h['attachment']} - {h['reason']}  (from {h['from']})" for h in hits[:15]]
+                    text = "Dangerous attachments found:\n\n" + "\n".join(lines)
+                else:
+                    text = "No dangerous attachments in the last 25 emails."
+            except Exception as exc:  # noqa: BLE001
+                text = f"Could not read the mailbox: {exc}"
+            self.root.after(0, lambda: messagebox.showinfo("CyberSentinel - email scan", text))
+            self.root.after(0, lambda: self.status.config(text="Email scan finished"))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def check_downloads(self) -> None:
+        hits = scan_browser_downloads()
+        if hits:
+            lines = [f"{h['browser']}: {h['file']} - {h['reason']}" for h in hits[:20]]
+            messagebox.showinfo("CyberSentinel - browser downloads", "\n".join(lines))
+        else:
+            messagebox.showinfo("CyberSentinel - browser downloads",
+                                "No dangerous files in Chrome/Edge downloads.")
+
+    def toggle_autostart(self) -> None:
+        ok = set_autostart(self.autostart.get())
+        if not ok:
+            self.autostart.set(False)
+            messagebox.showinfo("CyberSentinel", "Start-with-Windows works on Windows only.")
 
 
 def main() -> None:
