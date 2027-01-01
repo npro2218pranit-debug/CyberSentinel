@@ -33,7 +33,6 @@ from extras import (  # noqa: E402
     scan_data_breach,
     scan_email,
     scan_email_fraud,
-    send_sms,
     set_autostart,
 )
 
@@ -680,7 +679,6 @@ class App:
             ("phone", "Mobile number", "for notifications (saved)"),
             ("smtp_password", "Gmail app password", "16 letters, from Google Account -> Security"),
             ("assistant_key", "Assistant key", "OpenRouter API key (sk-or-...)"),
-            ("sms_key", "SMS key", "Fast2SMS API key (to text the OTP)"),
         ):
             row = tk.Frame(page, bg=BG)
             row.pack(fill="x", padx=20, pady=4)
