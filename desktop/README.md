@@ -29,6 +29,9 @@ score, file, reason), **Quarantine selected** (moves the file to
   Needs a Gmail **app password** (Google Account -> Security -> App passwords).
 - **Browser downloads** — reads Chrome/Edge's own download list and flags files
   with dangerous extensions.
+- **Data breach check** — scans a folder for credential-type files (passwords.txt,
+  .env, id_rsa, .pem ...) and for secrets inside text files (password=, api_key=,
+  private keys, AWS keys), and warns if 200+ files changed in 10 minutes (bulk copy).
 - **Start with Windows** — adds the app to the current user's Run key.
 - **Critical alert pop-up** — a warning box plus a beep when a critical file is found.
 

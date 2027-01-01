@@ -31,7 +31,13 @@ import tkinter as tk
 # the rules live in agent.py so the terminal agent and the window never disagree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent import QUARANTINE_FROM_SCORE, score_file  # noqa: E402
-from extras import scan_browser_downloads, scan_email, set_autostart  # noqa: E402
+from extras import (  # noqa: E402
+    detect_bulk_copy,
+    scan_browser_downloads,
+    scan_data_breach,
+    scan_email,
+    set_autostart,
+)
 
 COLOURS = {
     "critical": "#b91c1c",
@@ -87,6 +93,7 @@ class CyberSentinelApp:
         extras_row.pack(fill="x", padx=16, pady=(4, 0))
         tk.Button(extras_row, text="Check email (Gmail IMAP)", command=self.check_email).pack(side="left")
         tk.Button(extras_row, text="Browser downloads", command=self.check_downloads).pack(side="left", padx=8)
+        tk.Button(extras_row, text="Data breach check", command=self.check_breach).pack(side="left", padx=8)
         self.autostart = tk.BooleanVar(value=False)
         tk.Checkbutton(extras_row, text="Start with Windows", variable=self.autostart,
                        command=self.toggle_autostart, fg="#8b9db8", bg="#0b1220",
@@ -277,6 +284,25 @@ class CyberSentinelApp:
         if not ok:
             self.autostart.set(False)
             messagebox.showinfo("CyberSentinel", "Start-with-Windows works on Windows only.")
+
+    def check_breach(self) -> None:
+        folder = Path(self.folder_var.get().strip())
+        if not folder.is_dir():
+            messagebox.showwarning("CyberSentinel", "Choose a folder first.")
+            return
+        self.status.config(text="Checking for data that could leak...")
+
+        def worker() -> None:
+            hits = scan_data_breach(folder)
+            bulk = detect_bulk_copy(folder)
+            lines = [f"{Path(h['file']).name} - {h['reason']}" for h in hits[:20]]
+            text = "Data breach risks:\n\n" + ("\n".join(lines) if lines else "No credential files or secrets found.")
+            if bulk:
+                text += f"\n\nBulk copy warning: {bulk} files changed in the last 10 minutes."
+            self.root.after(0, lambda: messagebox.showinfo("CyberSentinel - data breach check", text))
+            self.root.after(0, lambda: self.status.config(text="Data breach check finished"))
+
+        threading.Thread(target=worker, daemon=True).start()
 
 
 def main() -> None:

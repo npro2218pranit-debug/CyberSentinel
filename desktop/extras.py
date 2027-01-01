@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import email
 import imaplib
+import re
 import os
 import shutil
 import sqlite3
@@ -155,3 +156,64 @@ def set_autostart(enable: bool) -> bool:
         return True
     except OSError:
         return False
+
+
+# ------------------------------------------------------------- data breach
+
+CREDENTIAL_FILES = {
+    "passwords.txt", "password.txt", "passwords.csv", "credentials.json",
+    "credentials.txt", "secrets.txt", "id_rsa", "id_ed25519", ".env",
+    "secrets.json", "wallet.dat", "cookies.sqlite",
+}
+CREDENTIAL_EXTENSIONS = {".pem", ".key", ".p12", ".pfx", ".kdbx"}
+SECRET_PATTERNS = [
+    ("private key", re.compile(r"-----BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY-----")),
+    ("password in a file", re.compile(r"(?i)password\s*[:=]\s*\S{4,}")),
+    ("API key", re.compile(r"(?i)(api[_-]?key|secret|token)\s*[:=]\s*[\"']?[A-Za-z0-9_\-]{12,}")),
+    ("AWS key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+]
+
+
+def scan_data_breach(folder: Path, limit: int = 400) -> list[dict]:
+    """Look for files that could leak data: credential files and secrets in text."""
+    findings: list[dict] = []
+    checked = 0
+    for path in folder.rglob("*"):
+        try:
+            if not path.is_file():
+                continue
+        except OSError:
+            continue
+
+        name = path.name.lower()
+        if name in CREDENTIAL_FILES or path.suffix.lower() in CREDENTIAL_EXTENSIONS:
+            findings.append({"file": str(path), "reason": f"credential-type file ({path.suffix or name})"})
+            continue
+
+        if checked >= limit or path.stat().st_size > 200 * 1024:
+            continue
+        try:
+            text = path.read_text(errors="ignore")
+        except OSError:
+            continue
+        checked += 1
+        for label, pattern in SECRET_PATTERNS:
+            if pattern.search(text):
+                findings.append({"file": str(path), "reason": f"{label} found inside"})
+                break
+    return findings
+
+
+def detect_bulk_copy(folder: Path, window_minutes: int = 10, threshold: int = 200) -> int:
+    """Count files changed in the last few minutes - a bulk copy looks like this."""
+    import time as _time
+
+    cutoff = _time.time() - window_minutes * 60
+    recent = 0
+    for path in folder.rglob("*"):
+        try:
+            if path.is_file() and path.stat().st_mtime >= cutoff:
+                recent += 1
+        except OSError:
+            continue
+    return recent if recent >= threshold else 0
