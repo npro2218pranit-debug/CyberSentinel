@@ -6,8 +6,30 @@ Two small Python programs that read **real** data from your own computer:
 |---|---|
 | `collector.py` | one-off scan of a folder / auth log → JSON for the dashboard |
 | `agent.py` | watches folders continuously, prints alerts, quarantines, writes the same JSON |
+| `app.py` | the same scanner in a desktop window: pick a folder, Scan now, quarantine, Defender scan |
 
 Both use the same rules and numbers as the browser engines.
+
+## The desktop app
+
+```bash
+python app.py
+```
+
+A window with: folder picker, **Scan now**, a table of alerts (severity colour,
+score, file, reason), **Quarantine selected** (moves the file to
+`~/CyberSentinel-quarantine`), and **Defender scan** (runs Windows Defender's
+`MpCmdRun.exe` on the selected file if it exists).
+
+Make a single .exe (no Python needed on that PC):
+
+```bash
+pip install pyinstaller
+pyinstaller --onefile --windowed --name CyberSentinel app.py
+```
+
+The GitHub workflow `.github/workflows/build-app.yml` builds that .exe on every
+push that touches `desktop/` — download it from the Actions run's Artifacts.
 
 ## The agent (watching)
 
