@@ -420,4 +420,11 @@ export default {
   "modules.alertCount": "{n} alerts",
 
   "dash.scanNow": "Abhi scan karo",
+
+  "scan.permTitle": "CyberSentinel ko scan ki permission do?",
+  "scan.permText": "Scan sirf wahi padhta hai jo tumne diya: tumhari load ki hui file records aur built-in demo records. Kuch upload nahi hota.",
+  "scan.permNote": "Browser page apne aap tumhare folder ya email nahi khol sakta - asli files ke liye desktop collector use karo.",
+  "scan.allow": "Allow karo aur scan karo",
+  "scan.deny": "Abhi nahi",
+  "alerts.clearAll": "Saare alerts saaf karo",
 };

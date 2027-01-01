@@ -141,7 +141,8 @@ export default function Dashboard({
   onOpenConnectors,
 }) {
   const { t } = useI18n();
-  const { risk, totals, severity_counts, modules, recent_alerts, system } = dashboard;
+  const [askScan, setAskScan] = useState(false);
+  const { risk, totals, severity_counts, modules } = dashboard;
   const hasData = totals.alerts > 0 || totals.runs > 0;
   const severityTotal =
     severity_counts.low + severity_counts.medium + severity_counts.high + severity_counts.critical;
@@ -154,7 +155,7 @@ export default function Dashboard({
             <h2>{t("dash.risk")}</h2>
             <div className="risk-actions">
               <span className="chip">{t("risk.method")}</span>
-              <button className="btn btn-primary" type="button" onClick={onDemoScan} disabled={scanning}>
+              <button className="btn btn-primary" type="button" onClick={() => setAskScan(true)} disabled={scanning}>
                 {scanning ? <span className="spinner" /> : <Icon name="zap" size={16} />}
                 {scanning ? t("dash.scanning") : t("dash.scanNow")}
               </button>
@@ -268,6 +269,31 @@ export default function Dashboard({
         </section>
       ) : null}
 
+
+      {askScan ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="panel modal">
+            <h3>{t("scan.permTitle")}</h3>
+            <p className="muted">{t("scan.permText")}</p>
+            <p className="small">{t("scan.permNote")}</p>
+            <div className="demo-actions">
+              <button
+                className="btn btn-primary"
+                type="button"
+                onClick={() => {
+                  setAskScan(false);
+                  onDemoScan();
+                }}
+              >
+                {t("scan.allow")}
+              </button>
+              <button className="btn btn-ghost" type="button" onClick={() => setAskScan(false)}>
+                {t("scan.deny")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <section className="panel">
         <div className="panel-head">
           <h2>{t("dash.modules")}</h2>

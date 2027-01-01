@@ -426,4 +426,11 @@ export default {
   "modules.alertCount": "{n} alerts",
 
   "dash.scanNow": "Scan now",
+
+  "scan.permTitle": "Allow CyberSentinel to scan?",
+  "scan.permText": "The scan reads only what you gave it: the file records you loaded (from the collector) and the built-in demo records. Nothing is uploaded.",
+  "scan.permNote": "A browser page cannot open your folders or your email on its own - use the desktop collector for real files.",
+  "scan.allow": "Allow and scan",
+  "scan.deny": "Not now",
+  "alerts.clearAll": "Clear all alerts",
 };

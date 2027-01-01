@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "./icons.jsx";
 import { EmptyState, SeverityBadge, ScoreBar, formatTime } from "./ui.jsx";
-import { getAlert, getAlerts } from "../lib/store.js";
+import { getAlert, getAlerts, resetData } from "../lib/store.js";
 import { MODULE_IDS } from "../engines/index.js";
 import { useI18n } from "../lib/i18n.jsx";
 
@@ -38,7 +38,19 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
           <h1>{t("alerts.title")}</h1>
           <p className="muted">{t("alerts.sub")}</p>
         </div>
-        <span className="chip">{t("alerts.shown", { n: alerts.length })}</span>
+        <div className="risk-actions">
+          <span className="chip">{t("alerts.shown", { n: alerts.length })}</span>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => {
+              resetData();
+              window.location.reload();
+            }}
+          >
+            {t("alerts.clearAll")}
+          </button>
+        </div>
       </div>
 
       <div className="filter-bar">
