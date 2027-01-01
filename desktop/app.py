@@ -496,6 +496,30 @@ class App:
             self.email_list.insert("end", f"{h['attachment']}  -  {h['reason']}  (from {h['from']})")
         self.refresh_alerts()
         self.set_status(f"Email check finished: {len(hits)} suspicious attachment(s)")
+        self._email_check_report(hits)
+
+    def _email_check_report(self, hits: list[dict]) -> None:
+        """Email the result of the check - including 'no dangerous attachments found'."""
+        if not self.config["permissions"].get("email", True):
+            return
+        address = self.config.get("email", "").strip()
+        password = self.config.get("smtp_password", "").strip()
+        if not address or not password:
+            return
+
+        if hits:
+            lines = [f"{h['attachment']} - {h['reason']} (from {h['from']})" for h in hits]
+            body = "Email check finished. Dangerous attachments found:\n\n" + "\n".join(lines)
+            subject = f"CyberSentinel: {len(hits)} dangerous email attachment(s)"
+        else:
+            body = "Email check finished. No dangerous attachments found in the last 25 emails."
+            subject = "CyberSentinel: no dangerous attachments found"
+
+        def worker() -> None:
+            if send_email_smtp(address, password, address, subject, body):
+                self.root.after(0, lambda: self.set_status("Email check report sent to " + address))
+
+        threading.Thread(target=worker, daemon=True).start()
 
     # ---------------------------------------------------------- permissions
     def _page_permissions(self) -> None:
