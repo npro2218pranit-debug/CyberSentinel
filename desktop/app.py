@@ -463,7 +463,7 @@ class App:
             try:
                 hits = scan_email(address, password, limit=25)
             except Exception as exc:  # noqa: BLE001
-                self.root.after(0, lambda: messagebox.showerror("CyberSentinel", f"Could not read the mailbox: {exc}"))
+                self.root.after(0, lambda e=exc: messagebox.showerror("CyberSentinel", f"Could not read the mailbox: {type(e).__name__}: {e}"))
                 return
             self.root.after(0, lambda: self._email_done(hits))
 

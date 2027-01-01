@@ -66,8 +66,12 @@ def scan_email(address: str, app_password: str, limit: int = 25) -> list[dict]:
     mail.login(address, app_password)
     try:
         mail.select("INBOX", readonly=True)
-        status, data = mail.search(None, "ALL")
-        if status != "OK":
+        # Python 3.12+ wants a string charset here, older versions accept None
+        try:
+            status, data = mail.search("UTF-8", "ALL")
+        except TypeError:
+            status, data = mail.search(None, "ALL")
+        if status != "OK" or not data or not data[0]:
             return findings
         ids = data[0].split()[-limit:]
         for num in reversed(ids):
