@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import queue
+import random
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,7 @@ from extras import (  # noqa: E402
     scan_data_breach,
     scan_email,
     scan_email_fraud,
+    send_sms,
     set_autostart,
 )
 
@@ -629,6 +631,7 @@ class App:
             ("phone", "Mobile number", "for notifications (saved)"),
             ("smtp_password", "Gmail app password", "16 letters, from Google Account -> Security"),
             ("assistant_key", "Assistant key", "OpenRouter API key (sk-or-...)"),
+            ("sms_key", "SMS key", "Fast2SMS API key (to text the OTP)"),
         ):
             row = tk.Frame(page, bg=BG)
             row.pack(fill="x", padx=20, pady=4)
@@ -735,6 +738,11 @@ def main() -> None:
     tk.Entry(frame, textvariable=email_var, width=40, bg=PANEL, fg=INK, insertbackground=INK,
              bd=0).pack(pady=6, ipady=6)
 
+    mobile_var = tk.StringVar(value=config.get("phone", ""))
+    tk.Label(frame, text="Mobile number (for the OTP)", fg=MUTED, bg=BG).pack()
+    tk.Entry(frame, textvariable=mobile_var, width=40, bg=PANEL, fg=INK, insertbackground=INK,
+             bd=0).pack(pady=6, ipady=6)
+
     lang_var = tk.StringVar(value=lang)
     lang_row = tk.Frame(frame, bg=BG)
     lang_row.pack(pady=6)
@@ -748,7 +756,30 @@ def main() -> None:
         frame.destroy()
         App(root)
 
-    tk.Button(frame, text="Create an account", command=go, bg=CYAN, fg="#04121a",
+    def create_account() -> None:
+        number = mobile_var.get().strip()
+        email = email_var.get().strip()
+        if not email:
+            messagebox.showwarning("CyberSentinel", "Enter your email first.")
+            return
+        key = config.get("sms_key", "").strip()
+        code = str(random.randint(100000, 999999))
+        sent = bool(key and number and send_sms(number, f"CyberSentinel OTP: {code}", key))
+        if not sent:
+            messagebox.showinfo(
+                "CyberSentinel",
+                "To receive the OTP on your mobile, add your Fast2SMS API key in Settings "
+                "(Settings -> SMS key). Without it the code cannot be texted.",
+            )
+            return
+        entered = simpledialog.askstring("CyberSentinel", "Enter the 6-digit OTP sent to your mobile:")
+        if entered != code:
+            messagebox.showerror("CyberSentinel", "Wrong OTP.")
+            return
+        messagebox.showinfo("CyberSentinel", "Number verified.")
+        go()
+
+    tk.Button(frame, text="Create an account", command=create_account, bg=CYAN, fg="#04121a",
               font=FONT_B, bd=0, padx=16, pady=6).pack(pady=(10, 4))
     tk.Button(frame, text="I already have an account", command=go, bg=PANEL, fg=INK, bd=0,
               padx=16, pady=6).pack()

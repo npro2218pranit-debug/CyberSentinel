@@ -302,3 +302,28 @@ def scan_email_fraud(address: str, app_password: str, limit: int = 25) -> list[d
         except Exception:  # noqa: BLE001
             pass
     return findings
+
+
+# ------------------------------------------------------------------ SMS OTP
+
+def send_sms(number: str, message: str, api_key: str) -> bool:
+    """Send an SMS through Fast2SMS (needs the user's own API key)."""
+    import json as _json
+    import urllib.request
+
+    digits = "".join(ch for ch in str(number) if ch.isdigit())[-10:]
+    if len(digits) != 10 or not api_key:
+        return False
+    payload = _json.dumps({"route": "q", "message": message, "numbers": digits, "flash": "0"}).encode()
+    request = urllib.request.Request(
+        "https://www.fast2sms.com/dev/bulkV2",
+        data=payload,
+        headers={"authorization": api_key, "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = _json.loads(response.read().decode())
+        return bool(data.get("return"))
+    except Exception:  # noqa: BLE001
+        return False
