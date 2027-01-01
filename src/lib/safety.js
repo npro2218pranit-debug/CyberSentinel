@@ -43,8 +43,9 @@ function storageWorks() {
 
 /** Returns [{ id, ok }] — the UI turns each id into text from the language files. */
 export function runSafetyChecks() {
-  const secure = window.location.protocol === "https:";
-  const local = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const location = (typeof window !== "undefined" && window.location) || { protocol: "", hostname: "" };
+  const secure = location.protocol === "https:";
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   const csp = readCsp();
 
   return [

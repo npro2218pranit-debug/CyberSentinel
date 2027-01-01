@@ -76,7 +76,7 @@ def scan_email(address: str, app_password: str, limit: int = 25) -> list[dict]:
         ids = data[0].split()[-limit:]
         for num in reversed(ids):
             status, raw = mail.fetch(num, "(RFC822)")
-            if status != "OK" or not raw or not raw[0]:
+            if status != "OK" or not raw or not isinstance(raw[0], tuple) or len(raw[0]) < 2:
                 continue
             message = email.message_from_bytes(raw[0][1])
             subject = _decode(message.get("Subject"))
@@ -194,9 +194,9 @@ def scan_data_breach(folder: Path, limit: int = 400) -> list[dict]:
             findings.append({"file": str(path), "reason": f"credential-type file ({path.suffix or name})"})
             continue
 
-        if checked >= limit or path.stat().st_size > 200 * 1024:
-            continue
         try:
+            if checked >= limit or path.stat().st_size > 200 * 1024:
+                continue
             text = path.read_text(errors="ignore")
         except OSError:
             continue
