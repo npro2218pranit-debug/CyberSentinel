@@ -217,3 +217,23 @@ def detect_bulk_copy(folder: Path, window_minutes: int = 10, threshold: int = 20
         except OSError:
             continue
     return recent if recent >= threshold else 0
+
+
+# ------------------------------------------------------- send an alert email
+
+def send_email_smtp(address: str, app_password: str, to: str, subject: str, body: str) -> bool:
+    """Send one email through Gmail's SMTP with an app password."""
+    import smtplib
+    from email.mime.text import MIMEText
+
+    message = MIMEText(body)
+    message["Subject"] = subject
+    message["From"] = address
+    message["To"] = to
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
+            server.login(address, app_password)
+            server.sendmail(address, [to], message.as_string())
+        return True
+    except Exception:  # noqa: BLE001
+        return False

@@ -1,133 +1,245 @@
 #!/usr/bin/env python3
 """
-CyberSentinel desktop app
-=========================
+CyberSentinel desktop app (v2) - dark sidebar UI.
 
-A small Windows/Linux/macOS window (Tkinter, standard library only) that wraps
-the agent: pick a folder, press Scan, see the findings, quarantine a file.
+Pages: Dashboard · Scan · Alerts · Email · Permissions · Settings
 
-It uses the same scoring rules as the browser (desktop/agent.py) and the same
-numbers as src/engines/malware.js. It reads file metadata only - it never runs
-a file.
-
-Run:      python app.py
-Build .exe:  pyinstaller --onefile --windowed --name CyberSentinel app.py
+Uses the same scoring rules as the browser (desktop/agent.py) and reads file
+metadata only - it never runs a file, never uploads anything.
 """
 
 from __future__ import annotations
 
-import os
+import json
 import queue
 import shutil
 import subprocess
 import sys
 import threading
 import time
-from datetime import datetime
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
-import tkinter as tk
 
-# the rules live in agent.py so the terminal agent and the window never disagree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent import QUARANTINE_FROM_SCORE, score_file  # noqa: E402
 from extras import (  # noqa: E402
     detect_bulk_copy,
+    send_email_smtp,
     scan_browser_downloads,
     scan_data_breach,
     scan_email,
     set_autostart,
 )
 
-COLOURS = {
-    "critical": "#b91c1c",
-    "high": "#ea580c",
-    "medium": "#d97706",
-    "low": "#15803d",
-}
+# ----------------------------------------------------------------- theme
+BG = "#0b1220"
+PANEL = "#131c2b"
+LINE = "#233044"
+INK = "#e6edf7"
+MUTED = "#8b9db8"
+CYAN = "#22d3ee"
+SEV = {"critical": "#ef4444", "high": "#fb923c", "medium": "#fbbf24", "low": "#34d399"}
+FONT = ("Segoe UI", 10)
+FONT_B = ("Segoe UI", 10, "bold")
+FONT_H = ("Segoe UI", 16, "bold")
 
-DEFENDER = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Windows Defender" / "MpCmdRun.exe"
+CONFIG_PATH = Path.home() / ".cybersentinel-config.json"
 
 
-class CyberSentinelApp:
+def load_config() -> dict:
+    defaults = {
+        "email": "", "phone": "", "smtp_password": "",
+        "permissions": {"computer": True, "email": True, "scan": True},
+    }
+    try:
+        if CONFIG_PATH.exists():
+            saved = json.loads(CONFIG_PATH.read_text())
+            defaults.update(saved)
+            defaults["permissions"].update(saved.get("permissions", {}))
+    except Exception:  # noqa: BLE001
+        pass
+    return defaults
+
+
+def save_config(config: dict) -> None:
+    try:
+        CONFIG_PATH.write_text(json.dumps(config, indent=1))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+class App:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("CyberSentinel")
-        self.root.geometry("900x560")
-        self.root.configure(bg="#0b1220")
+        self.root.geometry("1120x720")
+        self.root.configure(bg=BG)
 
+        self.config = load_config()
         self.results: list[dict] = []
-        self.queue: "queue.Queue[tuple]" = queue.Queue()
+        self.email_hits: list[dict] = []
+        self.scanned = 0
         self.scanning = False
+        self.queue: "queue.Queue[tuple]" = queue.Queue()
 
-        self._build_ui()
-        self.root.after(100, self._drain_queue)
+        self._build_shell()
+        self.show("dashboard")
+        self.root.after(100, self._drain)
 
-    # ------------------------------------------------------------------ ui
-    def _build_ui(self) -> None:
-        header = tk.Frame(self.root, bg="#0b1220")
-        header.pack(fill="x", padx=16, pady=(14, 6))
-        tk.Label(header, text="CyberSentinel", font=("Segoe UI", 20, "bold"),
-                 fg="#22d3ee", bg="#0b1220").pack(side="left")
-        tk.Label(header, text="  malware scan of a folder (metadata only)",
-                 font=("Segoe UI", 10), fg="#8b9db8", bg="#0b1220").pack(side="left", pady=(8, 0))
+    # ---------------------------------------------------------------- shell
+    def _build_shell(self) -> None:
+        self.side = tk.Frame(self.root, bg="#0a111c", width=190)
+        self.side.pack(side="left", fill="y")
+        self.side.pack_propagate(False)
 
-        row = tk.Frame(self.root, bg="#0b1220")
-        row.pack(fill="x", padx=16, pady=6)
-        tk.Label(row, text="Folder:", fg="#e6edf7", bg="#0b1220").pack(side="left")
+        tk.Label(self.side, text="CyberSentinel", font=("Segoe UI", 15, "bold"),
+                 fg=CYAN, bg="#0a111c").pack(pady=(18, 2))
+        tk.Label(self.side, text="NIC 2.0", font=("Segoe UI", 9),
+                 fg=MUTED, bg="#0a111c").pack(pady=(0, 16))
+
+        self.nav_buttons: dict[str, tk.Button] = {}
+        for key, label in (
+            ("dashboard", "Dashboard"), ("scan", "Scan"), ("alerts", "Alerts"),
+            ("email", "Email"), ("permissions", "Permissions"), ("settings", "Settings"),
+        ):
+            button = tk.Button(self.side, text=label, anchor="w", padx=18, pady=8,
+                               bd=0, bg="#0a111c", fg=INK, font=FONT,
+                               activebackground="#16233a", activeforeground=CYAN,
+                               command=lambda k=key: self.show(k))
+            button.pack(fill="x")
+            self.nav_buttons[key] = button
+
+        self.main = tk.Frame(self.root, bg=BG)
+        self.main.pack(side="left", fill="both", expand=True)
+
+        self.pages = {key: tk.Frame(self.main, bg=BG) for key in self.nav_buttons}
+        self._page_dashboard()
+        self._page_scan()
+        self._page_alerts()
+        self._page_email()
+        self._page_permissions()
+        self._page_settings()
+
+        self.status = tk.Label(self.main, text="Ready.", fg=MUTED, bg=BG, anchor="w")
+        self.status.pack(side="bottom", fill="x", padx=16, pady=(0, 8))
+
+    def show(self, key: str) -> None:
+        for name, frame in self.pages.items():
+            frame.pack_forget()
+        self.pages[key].pack(fill="both", expand=True)
+        for name, button in self.nav_buttons.items():
+            button.config(fg=CYAN if name == key else INK, bg="#16233a" if name == key else "#0a111c")
+        if key == "dashboard":
+            self._refresh_dashboard()
+
+    def set_status(self, text: str) -> None:
+        self.status.config(text=text)
+
+    # ------------------------------------------------------------ dashboard
+    def _page_dashboard(self) -> None:
+        page = self.pages["dashboard"]
+        tk.Label(page, text="Dashboard", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+
+        card = tk.Frame(page, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
+        card.pack(fill="x", padx=20, pady=10)
+        tk.Label(card, text="Overall risk", fg=MUTED, bg=PANEL, font=FONT).pack(anchor="w", padx=16, pady=(12, 0))
+        self.score_label = tk.Label(card, text="0 / 100", fg=CYAN, bg=PANEL, font=("Segoe UI", 40, "bold"))
+        self.score_label.pack(anchor="w", padx=16)
+        self.level_label = tk.Label(card, text="LOW", fg=MUTED, bg=PANEL, font=FONT_B)
+        self.level_label.pack(anchor="w", padx=16, pady=(0, 14))
+
+        stats = tk.Frame(page, bg=BG)
+        stats.pack(fill="x", padx=20, pady=4)
+        self.stat_labels = {}
+        for key, label in (("scanned", "Files scanned"), ("alerts", "Alerts"), ("critical", "Critical"), ("email", "Email findings")):
+            box = tk.Frame(stats, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
+            box.pack(side="left", fill="x", expand=True, padx=4)
+            value = tk.Label(box, text="0", fg=INK, bg=PANEL, font=("Segoe UI", 22, "bold"))
+            value.pack(anchor="w", padx=14, pady=(10, 0))
+            tk.Label(box, text=label, fg=MUTED, bg=PANEL, font=FONT).pack(anchor="w", padx=14, pady=(0, 10))
+            self.stat_labels[key] = value
+
+        tk.Label(page, text="Modules", font=FONT_B, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 2))
+        for name, desc in (
+            ("Malware File Detection", "File metadata only - extension, double extension, entropy, hash."),
+            ("Data Breach Check", "Credential files, secrets in text, bulk-copy warning."),
+            ("Email Check (Gmail IMAP)", "Dangerous attachment names in the last 25 emails."),
+            ("Browser Downloads", "Chrome / Edge downloads with dangerous file types."),
+        ):
+            row = tk.Frame(page, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
+            row.pack(fill="x", padx=20, pady=2)
+            tk.Label(row, text=name, fg=INK, bg=PANEL, font=FONT_B).pack(anchor="w", padx=14, pady=(8, 0))
+            tk.Label(row, text=desc, fg=MUTED, bg=PANEL, font=FONT).pack(anchor="w", padx=14, pady=(0, 8))
+
+    def _refresh_dashboard(self) -> None:
+        alerts = self.results + [{"score": 60, "severity": "high"} for _ in self.email_hits]
+        score = 0
+        if alerts:
+            score = min(100, max(a["score"] for a in alerts) + 8 * (len({a.get("severity") for a in alerts}) - 1))
+        level = "critical" if score >= 75 else "high" if score >= 50 else "medium" if score >= 25 else "low"
+        self.score_label.config(text=f"{score} / 100", fg=SEV[level])
+        self.level_label.config(text=level.upper(), fg=SEV[level])
+        critical = sum(1 for a in self.results if a["severity"] == "critical")
+        self.stat_labels["scanned"].config(text=str(self.scanned))
+        self.stat_labels["alerts"].config(text=str(len(self.results)))
+        self.stat_labels["critical"].config(text=str(critical))
+        self.stat_labels["email"].config(text=str(len(self.email_hits)))
+
+    # ----------------------------------------------------------------- scan
+    def _page_scan(self) -> None:
+        page = self.pages["scan"]
+        tk.Label(page, text="Scan a folder", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 8))
+
+        row = tk.Frame(page, bg=BG)
+        row.pack(fill="x", padx=20)
+        tk.Label(row, text="Folder:", fg=INK, bg=BG).pack(side="left")
         self.folder_var = tk.StringVar()
-        tk.Entry(row, textvariable=self.folder_var, width=62).pack(side="left", padx=8)
-        tk.Button(row, text="Browse", command=self.browse).pack(side="left")
-        self.scan_button = tk.Button(row, text="Scan now", bg="#22d3ee", fg="#04121a",
-                                     font=("Segoe UI", 10, "bold"), command=self.start_scan)
+        tk.Entry(row, textvariable=self.folder_var, width=56, bg=PANEL, fg=INK,
+                 insertbackground=INK, bd=0).pack(side="left", padx=8, ipady=5)
+        tk.Button(row, text="Browse", command=self.browse, bg=PANEL, fg=INK, bd=0,
+                  padx=12, pady=4).pack(side="left")
+        self.scan_button = tk.Button(row, text="Scan now", command=self.start_scan, bg=CYAN,
+                                     fg="#04121a", font=FONT_B, bd=0, padx=14, pady=5)
         self.scan_button.pack(side="left", padx=8)
 
-        opts = tk.Frame(self.root, bg="#0b1220")
-        opts.pack(fill="x", padx=16)
+        opts = tk.Frame(page, bg=BG)
+        opts.pack(fill="x", padx=20, pady=6)
         self.auto_quarantine = tk.BooleanVar(value=False)
-        tk.Checkbutton(opts, text="Quarantine High/Critical files automatically",
-                       variable=self.auto_quarantine, fg="#8b9db8", bg="#0b1220",
-                       selectcolor="#0b1220", activebackground="#0b1220").pack(side="left")
-
-        extras_row = tk.Frame(self.root, bg="#0b1220")
-        extras_row.pack(fill="x", padx=16, pady=(4, 0))
-        tk.Button(extras_row, text="Check email (Gmail IMAP)", command=self.check_email).pack(side="left")
-        tk.Button(extras_row, text="Browser downloads", command=self.check_downloads).pack(side="left", padx=8)
-        tk.Button(extras_row, text="Data breach check", command=self.check_breach).pack(side="left", padx=8)
-        self.autostart = tk.BooleanVar(value=False)
-        tk.Checkbutton(extras_row, text="Start with Windows", variable=self.autostart,
-                       command=self.toggle_autostart, fg="#8b9db8", bg="#0b1220",
-                       selectcolor="#0b1220", activebackground="#0b1220").pack(side="left")
+        tk.Checkbutton(opts, text="Quarantine High/Critical files automatically", variable=self.auto_quarantine,
+                       fg=MUTED, bg=BG, selectcolor=BG, activebackground=BG).pack(side="left")
 
         columns = ("severity", "score", "file", "reason")
-        self.tree = ttk.Treeview(self.root, columns=columns, show="headings", height=16)
-        for col, width, text in (
-            ("severity", 90, "Severity"),
-            ("score", 60, "Score"),
-            ("file", 360, "File"),
-            ("reason", 340, "Why"),
-        ):
+        self.tree = ttk.Treeview(page, columns=columns, show="headings", height=15)
+        for col, width, text in (("severity", 90, "Severity"), ("score", 60, "Score"),
+                                 ("file", 320, "File"), ("reason", 420, "Why")):
             self.tree.heading(col, text=text)
             self.tree.column(col, width=width, anchor="w")
-        self.tree.pack(fill="both", expand=True, padx=16, pady=8)
-        for name, colour in COLOURS.items():
+        self.tree.pack(fill="both", expand=True, padx=20, pady=8)
+        for name, colour in SEV.items():
             self.tree.tag_configure(name, foreground=colour)
 
-        bottom = tk.Frame(self.root, bg="#0b1220")
-        bottom.pack(fill="x", padx=16, pady=(0, 12))
-        self.status = tk.Label(bottom, text="Pick a folder and press Scan now.",
-                               fg="#8b9db8", bg="#0b1220")
-        self.status.pack(side="left")
-        tk.Button(bottom, text="Quarantine selected", command=self.quarantine_selected).pack(side="right")
-        tk.Button(bottom, text="Defender scan (selected)", command=self.defender_scan).pack(side="right", padx=8)
+        bottom = tk.Frame(page, bg=BG)
+        bottom.pack(fill="x", padx=20, pady=(0, 10))
+        tk.Button(bottom, text="Quarantine selected", command=self.quarantine_selected,
+                  bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="right")
+        tk.Button(bottom, text="Defender scan (selected)", command=self.defender_scan,
+                  bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="right", padx=8)
+        tk.Button(bottom, text="Data breach check", command=self.check_breach,
+                  bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="left")
 
-    # -------------------------------------------------------------- actions
     def browse(self) -> None:
         chosen = filedialog.askdirectory(title="Choose a folder to scan")
         if chosen:
             self.folder_var.set(chosen)
 
     def start_scan(self) -> None:
+        if not self.config["permissions"].get("scan", True):
+            messagebox.showwarning("CyberSentinel", "Scans are blocked in Permissions.")
+            return
+        if not self.config["permissions"].get("computer", True):
+            messagebox.showwarning("CyberSentinel", "Computer files are blocked in Permissions.")
+            return
         folder = Path(self.folder_var.get().strip())
         if not folder.is_dir():
             messagebox.showwarning("CyberSentinel", "Choose a folder first.")
@@ -139,7 +251,8 @@ class CyberSentinelApp:
         self.scan_button.config(state="disabled")
         self.tree.delete(*self.tree.get_children())
         self.results.clear()
-        self.status.config(text="Scanning...")
+        self.scanned = 0
+        self.set_status("Scanning...")
         threading.Thread(target=self._scan_worker, args=(folder,), daemon=True).start()
 
     def _scan_worker(self, folder: Path) -> None:
@@ -157,7 +270,7 @@ class CyberSentinelApp:
                 self.queue.put(("hit", result))
         self.queue.put(("done", count))
 
-    def _drain_queue(self) -> None:
+    def _drain(self) -> None:
         try:
             while True:
                 kind, payload = self.queue.get_nowait()
@@ -167,46 +280,52 @@ class CyberSentinelApp:
                     self._finish(payload)
         except queue.Empty:
             pass
-        self.root.after(120, self._drain_queue)
+        self.root.after(120, self._drain)
 
     def _add_result(self, result: dict) -> None:
         self.results.append(result)
-        self.tree.insert(
-            "",
-            "end",
-            values=(
-                result["severity"].upper(),
-                result["score"],
-                Path(result["path"]).name,
-                result["reasons"][0] if result["reasons"] else "",
-            ),
-            tags=(result["severity"],),
-        )
+        self.tree.insert("", "end", values=(
+            result["severity"].upper(), result["score"], Path(result["path"]).name,
+            result["reasons"][0] if result["reasons"] else "",
+        ), tags=(result["severity"],))
         if self.auto_quarantine.get() and result["score"] >= QUARANTINE_FROM_SCORE:
             self._move_to_quarantine(Path(result["path"]))
 
     def _finish(self, scanned: int) -> None:
         self.scanning = False
+        self.scanned = scanned
         self.scan_button.config(state="normal")
         critical = sum(1 for r in self.results if r["severity"] == "critical")
-        self.status.config(
-            text=f"Scanned {scanned} files · {len(self.results)} alerts · {critical} critical"
-        )
+        self.set_status(f"Scanned {scanned} files · {len(self.results)} alerts · {critical} critical")
+        self.refresh_alerts()
+        if critical:
+            self._email_critical(critical)
         if critical:
             try:
                 import winsound
                 winsound.MessageBeep()
             except Exception:  # noqa: BLE001
                 pass
-            names = ", ".join(Path(r["path"]).name for r in self.results if r["severity"] == "critical")[:200]
-            messagebox.showwarning("CyberSentinel - critical alert", f"{critical} critical file(s):\n{names}")
+            messagebox.showwarning("CyberSentinel - critical alert",
+                                   f"{critical} critical file(s) found. See the Alerts page.")
 
-    def _selected_result(self) -> dict | None:
-        item = self.tree.selection()
-        if not item:
-            return None
-        index = self.tree.index(item[0])
-        return self.results[index] if index < len(self.results) else None
+    def _email_critical(self, critical: int) -> None:
+        """Email the saved address about critical alerts (if allowed + set up)."""
+        if not self.config["permissions"].get("email", True):
+            return
+        address = self.config.get("email", "").strip()
+        password = self.config.get("smtp_password", "").strip()
+        if not address or not password:
+            return
+        names = ", ".join(Path(r["path"]).name for r in self.results if r["severity"] == "critical")
+        subject = f"CyberSentinel: {critical} critical alert(s)"
+        body = f"{critical} critical file(s) found: {names}"
+
+        def worker() -> None:
+            if send_email_smtp(address, password, address, subject, body):
+                self.root.after(0, lambda: self.set_status("Critical alert emailed to " + address))
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _move_to_quarantine(self, path: Path) -> None:
         try:
@@ -214,9 +333,16 @@ class CyberSentinelApp:
             target_dir.mkdir(exist_ok=True)
             target = target_dir / f"{int(time.time())}-{path.name}"
             shutil.move(str(path), str(target))
-            self.status.config(text=f"Quarantined {path.name}")
+            self.set_status(f"Quarantined {path.name}")
         except OSError as exc:
             messagebox.showerror("CyberSentinel", f"Could not quarantine: {exc}")
+
+    def _selected_result(self) -> dict | None:
+        item = self.tree.selection()
+        if not item:
+            return None
+        index = self.tree.index(item[0])
+        return self.results[index] if index < len(self.results) else None
 
     def quarantine_selected(self) -> None:
         result = self._selected_result()
@@ -230,67 +356,23 @@ class CyberSentinelApp:
         if not result:
             messagebox.showinfo("CyberSentinel", "Select an alert first.")
             return
-        if not DEFENDER.exists():
+        import os
+        defender = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Windows Defender" / "MpCmdRun.exe"
+        if not defender.exists():
             messagebox.showinfo("CyberSentinel", "Windows Defender command line not found on this PC.")
             return
         try:
-            completed = subprocess.run(
-                [str(DEFENDER), "-Scan", "-ScanType", "3", "-File", result["path"]],
-                capture_output=True, text=True, timeout=300,
-            )
-            messagebox.showinfo("Defender", (completed.stdout or completed.stderr or "done")[-600:])
+            done = subprocess.run([str(defender), "-Scan", "-ScanType", "3", "-File", result["path"]],
+                                  capture_output=True, text=True, timeout=300)
+            messagebox.showinfo("Defender", (done.stdout or done.stderr or "done")[-600:])
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("Defender", str(exc))
-
-    # ------------------------------------------------------- desktop extras
-    def check_email(self) -> None:
-        address = simpledialog.askstring("CyberSentinel", "Gmail address:", parent=self.root)
-        if not address:
-            return
-        password = simpledialog.askstring(
-            "CyberSentinel", "Gmail app password (not your normal password):",
-            parent=self.root, show="*",
-        )
-        if not password:
-            return
-        self.status.config(text="Reading the last 25 emails...")
-
-        def worker() -> None:
-            try:
-                hits = scan_email(address, password, limit=25)
-                if hits:
-                    lines = [f"{h['attachment']} - {h['reason']}  (from {h['from']})" for h in hits[:15]]
-                    text = "Dangerous attachments found:\n\n" + "\n".join(lines)
-                else:
-                    text = "No dangerous attachments in the last 25 emails."
-            except Exception as exc:  # noqa: BLE001
-                text = f"Could not read the mailbox: {exc}"
-            self.root.after(0, lambda: messagebox.showinfo("CyberSentinel - email scan", text))
-            self.root.after(0, lambda: self.status.config(text="Email scan finished"))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def check_downloads(self) -> None:
-        hits = scan_browser_downloads()
-        if hits:
-            lines = [f"{h['browser']}: {h['file']} - {h['reason']}" for h in hits[:20]]
-            messagebox.showinfo("CyberSentinel - browser downloads", "\n".join(lines))
-        else:
-            messagebox.showinfo("CyberSentinel - browser downloads",
-                                "No dangerous files in Chrome/Edge downloads.")
-
-    def toggle_autostart(self) -> None:
-        ok = set_autostart(self.autostart.get())
-        if not ok:
-            self.autostart.set(False)
-            messagebox.showinfo("CyberSentinel", "Start-with-Windows works on Windows only.")
 
     def check_breach(self) -> None:
         folder = Path(self.folder_var.get().strip())
         if not folder.is_dir():
             messagebox.showwarning("CyberSentinel", "Choose a folder first.")
             return
-        self.status.config(text="Checking for data that could leak...")
 
         def worker() -> None:
             hits = scan_data_breach(folder)
@@ -300,14 +382,173 @@ class CyberSentinelApp:
             if bulk:
                 text += f"\n\nBulk copy warning: {bulk} files changed in the last 10 minutes."
             self.root.after(0, lambda: messagebox.showinfo("CyberSentinel - data breach check", text))
-            self.root.after(0, lambda: self.status.config(text="Data breach check finished"))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    # --------------------------------------------------------------- alerts
+    def _page_alerts(self) -> None:
+        page = self.pages["alerts"]
+        tk.Label(page, text="Alerts", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text="What · Where · What it could damage", fg=MUTED, bg=BG).pack(anchor="w", padx=20)
+
+        self.alert_list = tk.Listbox(page, bg=PANEL, fg=INK, bd=0, height=14,
+                                     selectbackground="#164e63", font=FONT)
+        self.alert_list.pack(fill="both", expand=True, padx=20, pady=8)
+        self.alert_list.bind("<<ListboxSelect>>", self._show_alert_detail)
+
+        self.alert_detail = tk.Text(page, height=8, bg=PANEL, fg=INK, bd=0, wrap="word", font=FONT)
+        self.alert_detail.pack(fill="x", padx=20, pady=(0, 10))
+        self.alert_detail.config(state="disabled")
+
+    def refresh_alerts(self) -> None:
+        self.alert_list.delete(0, "end")
+        for r in self.results:
+            self.alert_list.insert("end", f"● {r['severity'].upper():8} {r['score']:3}  {Path(r['path']).name}")
+            self.alert_list.itemconfig("end", fg=SEV.get(r["severity"], INK))
+        for e in self.email_hits:
+            self.alert_list.insert("end", f"● EMAIL     -   {e['attachment']}  ({e['from']})")
+            self.alert_list.itemconfig("end", fg=SEV["high"])
+
+    def _show_alert_detail(self, _event=None) -> None:
+        sel = self.alert_list.curselection()
+        if not sel:
+            return
+        index = sel[0]
+        self.alert_detail.config(state="normal")
+        self.alert_detail.delete("1.0", "end")
+        if index < len(self.results):
+            r = self.results[index]
+            self.alert_detail.insert("end",
+                f"What: a {r['severity']} risk file was found.\n"
+                f"Where: {r['path']}\n"
+                f"What it could damage: opening it can run code on this computer.\n\n"
+                + "\n".join(f"- {reason}" for reason in r["reasons"]))
+        else:
+            e = self.email_hits[index - len(self.results)]
+            self.alert_detail.insert("end",
+                f"What: an email attachment looks dangerous.\n"
+                f"Where: {e['attachment']}  (from {e['from']})\n"
+                f"Subject: {e['subject']}\n"
+                f"Why: {e['reason']}")
+        self.alert_detail.config(state="disabled")
+
+    # ---------------------------------------------------------------- email
+    def _page_email(self) -> None:
+        page = self.pages["email"]
+        tk.Label(page, text="Email check (Gmail IMAP)", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text="Reads the last 25 emails and looks at attachment names only.", fg=MUTED, bg=BG).pack(anchor="w", padx=20)
+
+        row = tk.Frame(page, bg=BG)
+        row.pack(fill="x", padx=20, pady=10)
+        tk.Button(row, text="Check email now", command=self.check_email, bg=CYAN, fg="#04121a",
+                  font=FONT_B, bd=0, padx=14, pady=5).pack(side="left")
+        tk.Label(row, text="  Uses the Gmail address + app password saved in Settings.",
+                 fg=MUTED, bg=BG).pack(side="left")
+
+        self.email_list = tk.Listbox(page, bg=PANEL, fg=INK, bd=0, height=16, font=FONT)
+        self.email_list.pack(fill="both", expand=True, padx=20, pady=8)
+
+    def check_email(self) -> None:
+        if not self.config["permissions"].get("email", True):
+            messagebox.showwarning("CyberSentinel", "Email is blocked in Permissions.")
+            return
+        address = self.config.get("email", "").strip()
+        password = self.config.get("smtp_password", "").strip()
+        if not address or not password:
+            messagebox.showinfo("CyberSentinel", "Save your Gmail address and app password in Settings first.")
+            return
+        self.set_status("Reading the last 25 emails...")
+
+        def worker() -> None:
+            try:
+                hits = scan_email(address, password, limit=25)
+            except Exception as exc:  # noqa: BLE001
+                self.root.after(0, lambda: messagebox.showerror("CyberSentinel", f"Could not read the mailbox: {exc}"))
+                return
+            self.root.after(0, lambda: self._email_done(hits))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _email_done(self, hits: list[dict]) -> None:
+        self.email_hits = hits
+        self.email_list.delete(0, "end")
+        if not hits:
+            self.email_list.insert("end", "No dangerous attachments in the last 25 emails.")
+        for h in hits:
+            self.email_list.insert("end", f"{h['attachment']}  -  {h['reason']}  (from {h['from']})")
+        self.refresh_alerts()
+        self.set_status(f"Email check finished: {len(hits)} suspicious attachment(s)")
+
+    # ---------------------------------------------------------- permissions
+    def _page_permissions(self) -> None:
+        page = self.pages["permissions"]
+        tk.Label(page, text="Permissions", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text="You decide what CyberSentinel may touch.", fg=MUTED, bg=BG).pack(anchor="w", padx=20)
+
+        self.perm_vars: dict[str, tk.BooleanVar] = {}
+        for key, label, desc in (
+            ("computer", "Computer files", "Scan folders you pick."),
+            ("email", "Email", "Read Gmail attachments and send notifications."),
+            ("scan", "Scans", "Allow the Scan now button."),
+        ):
+            row = tk.Frame(page, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
+            row.pack(fill="x", padx=20, pady=4)
+            var = tk.BooleanVar(value=self.config["permissions"].get(key, True))
+            self.perm_vars[key] = var
+            tk.Checkbutton(row, text=label, variable=var, command=self.save_permissions,
+                           fg=INK, bg=PANEL, selectcolor=PANEL, font=FONT_B,
+                           activebackground=PANEL).pack(anchor="w", padx=12, pady=(8, 0))
+            tk.Label(row, text=desc, fg=MUTED, bg=PANEL).pack(anchor="w", padx=36, pady=(0, 8))
+
+    def save_permissions(self) -> None:
+        for key, var in self.perm_vars.items():
+            self.config["permissions"][key] = bool(var.get())
+        save_config(self.config)
+        self.set_status("Permissions saved.")
+
+    # ------------------------------------------------------------- settings
+    def _page_settings(self) -> None:
+        page = self.pages["settings"]
+        tk.Label(page, text="Settings", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 8))
+
+        self.setting_vars: dict[str, tk.StringVar] = {}
+        for key, label, hint in (
+            ("email", "Email", "your Gmail address"),
+            ("phone", "Mobile number", "for notifications (saved)"),
+            ("smtp_password", "Gmail app password", "16 letters, from Google Account -> Security"),
+        ):
+            row = tk.Frame(page, bg=BG)
+            row.pack(fill="x", padx=20, pady=4)
+            tk.Label(row, text=label, fg=INK, bg=BG, width=18, anchor="w").pack(side="left")
+            var = tk.StringVar(value=self.config.get(key, ""))
+            self.setting_vars[key] = var
+            tk.Entry(row, textvariable=var, width=40, bg=PANEL, fg=INK, insertbackground=INK,
+                     bd=0, show="*" if key == "smtp_password" else "").pack(side="left", ipady=5)
+            tk.Label(row, text="  " + hint, fg=MUTED, bg=BG).pack(side="left")
+
+        tk.Button(page, text="Save settings", command=self.save_settings, bg=CYAN, fg="#04121a",
+                  font=FONT_B, bd=0, padx=14, pady=5).pack(anchor="w", padx=20, pady=12)
+
+        self.autostart = tk.BooleanVar(value=False)
+        tk.Checkbutton(page, text="Start with Windows", variable=self.autostart,
+                       command=self.toggle_autostart, fg=MUTED, bg=BG,
+                       selectcolor=BG, activebackground=BG).pack(anchor="w", padx=20)
+
+    def save_settings(self) -> None:
+        for key, var in self.setting_vars.items():
+            self.config[key] = var.get().strip()
+        save_config(self.config)
+        self.set_status("Settings saved.")
+
+    def toggle_autostart(self) -> None:
+        if not set_autostart(self.autostart.get()):
+            self.autostart.set(False)
+            messagebox.showinfo("CyberSentinel", "Start-with-Windows works on Windows only.")
 
 
 def main() -> None:
     root = tk.Tk()
-    CyberSentinelApp(root)
+    App(root)
     root.mainloop()
 
 
