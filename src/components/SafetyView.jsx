@@ -3,6 +3,7 @@ import Icon from "./icons.jsx";
 import { useI18n } from "../lib/i18n.jsx";
 import { runSafetyChecks, virusTotalLink } from "../lib/safety.js";
 import { clearLock, getLock, setPin } from "../lib/lock.js";
+import { checkPassword, getSession, hasPassword, setPassword } from "../lib/account.js";
 
 const CHECK_IDS = ["https", "csp", "network", "thirdParty", "storage"];
 const TIP_COUNT = 5;
@@ -70,6 +71,64 @@ function AppLockPanel({ onLock }) {
   );
 }
 
+
+function PasswordPanel() {
+  const { t } = useI18n();
+  const email = getSession();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [message, setMessage] = useState("");
+
+  if (!email) return null;
+
+  function save() {
+    if (hasPassword(email) && !checkPassword(email, current)) {
+      setMessage(t("auth2.wrongCurrent"));
+      return;
+    }
+    if (String(next).length < 6) {
+      setMessage(t("auth2.passwordTooShort"));
+      return;
+    }
+    setPassword(email, next);
+    setCurrent("");
+    setNext("");
+    setMessage(t("auth2.passwordChanged"));
+  }
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>{t("auth2.passwordTitle")}</h2>
+        <span className="chip">{email}</span>
+      </div>
+      <p className="muted">
+        {hasPassword(email) ? t("auth2.passwordHave") : t("auth2.passwordNone")}
+      </p>
+      <div className="mobile-row">
+        {hasPassword(email) ? (
+          <input
+            type="password"
+            placeholder={t("auth2.currentPassword")}
+            value={current}
+            onChange={(event) => setCurrent(event.target.value)}
+          />
+        ) : null}
+        <input
+          type="password"
+          placeholder={t("auth2.newPassword")}
+          value={next}
+          onChange={(event) => setNext(event.target.value)}
+        />
+        <button className="btn btn-primary" type="button" onClick={save}>
+          {hasPassword(email) ? t("auth2.changePassword") : t("auth2.setPassword")}
+        </button>
+      </div>
+      {message ? <p className="small">{message}</p> : null}
+    </section>
+  );
+}
+
 export default function SafetyView({ onLock }) {
   const { t } = useI18n();
   const [hash, setHash] = useState("");
@@ -116,6 +175,8 @@ export default function SafetyView({ onLock }) {
           })}
         </ul>
       </section>
+
+      <PasswordPanel />
 
       <AppLockPanel onLock={onLock} />
 

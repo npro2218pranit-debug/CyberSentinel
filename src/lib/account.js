@@ -1,14 +1,23 @@
 /**
- * Local accounts — email + mobile, with a one-time code.
+ * CyberSentinel accounts (reboot) — email + mobile, password, quick code.
  *
- * Honest scope: there is no server, so the code cannot really be emailed or
- * texted. It is made here, shown on screen (and offered as an sms: link), and
- * the account lives only in this browser's localStorage. It is a friendly
- * front door for the dashboard, not real authentication.
+ * The account lives in this browser's localStorage. The session is also per
+ * browser: sign in on this computer and you stay signed in here; open the app
+ * on another device and the login page appears (there is no server to sync).
  */
 
-const ACCOUNTS_KEY = "cybersentinel.accounts.v1";
-const SESSION_KEY = "cybersentinel.session.v1";
+const ACCOUNTS_KEY = "cybersentinel.accounts.v2";
+const SESSION_KEY = "cybersentinel.session.v2";
+const SAVED_EMAIL_KEY = "cybersentinel.savedemail.v1";
+
+function hash(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
 
 function readAccounts() {
   try {
@@ -33,36 +42,81 @@ export function normaliseEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
 }
 
+export function normalisePhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length >= 11 && digits.length <= 15) return `+${digits}`;
+  return "";
+}
+
 export function getAccount(email) {
   const key = normaliseEmail(email);
   return key ? readAccounts()[key] || null : null;
-}
-
-/** Create an account (if it is new) and return it. */
-export function signUp(email, phone) {
-  const key = normaliseEmail(email);
-  if (!key) return null;
-  const accounts = readAccounts();
-  if (accounts[key]) return accounts[key];
-
-  const digits = String(phone || "").replace(/\D/g, "");
-  accounts[key] = {
-    email: key,
-    phone: digits.length === 10 ? `+91${digits}` : digits ? `+${digits}` : "",
-    createdAt: new Date().toISOString(),
-  };
-  writeAccounts(accounts);
-  return accounts[key];
 }
 
 export function hasAccount(email) {
   return Boolean(getAccount(email));
 }
 
-/** Six-digit code, made locally for this sign-in. */
-export function makeOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+/** Create the account (does nothing if it already exists). */
+export function createAccount({ email, phone, channel }) {
+  const key = normaliseEmail(email);
+  if (!key) return null;
+
+  const accounts = readAccounts();
+  if (!accounts[key]) {
+    accounts[key] = {
+      email: key,
+      phone: normalisePhone(phone),
+      channel: channel === "phone" ? "phone" : "email",
+      passwordHash: "",
+      quickCodeHash: "",
+      createdAt: new Date().toISOString(),
+    };
+    writeAccounts(accounts);
+  }
+  return accounts[key];
 }
+
+/* ------------------------------------------------------------------ password */
+
+export function hasPassword(email) {
+  const account = getAccount(email);
+  return Boolean(account && account.passwordHash);
+}
+
+export function setPassword(email, password) {
+  const key = normaliseEmail(email);
+  if (!key || String(password).length < 6) return false;
+  const accounts = readAccounts();
+  if (!accounts[key]) return false;
+  accounts[key].passwordHash = hash(String(password));
+  writeAccounts(accounts);
+  return true;
+}
+
+export function checkPassword(email, password) {
+  const account = getAccount(email);
+  return Boolean(account && account.passwordHash) && account.passwordHash === hash(String(password));
+}
+
+/* ---------------------------------------------------------------- quick code */
+
+export function setQuickCode(email, code) {
+  const key = normaliseEmail(email);
+  const accounts = readAccounts();
+  if (!key || !accounts[key]) return false;
+  accounts[key].quickCodeHash = hash(String(code));
+  writeAccounts(accounts);
+  return true;
+}
+
+export function checkQuickCode(email, code) {
+  const account = getAccount(email);
+  return Boolean(account && account.quickCodeHash) && account.quickCodeHash === hash(String(code));
+}
+
+/* ------------------------------------------------------------------- session */
 
 export function getSession() {
   try {
@@ -87,4 +141,28 @@ export function signOut() {
   } catch {
     // ignore
   }
+}
+
+/* -------------------------------------------------------------- saved email */
+
+export function getSavedEmail() {
+  try {
+    return window.localStorage.getItem(SAVED_EMAIL_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setSavedEmail(email) {
+  try {
+    if (email) window.localStorage.setItem(SAVED_EMAIL_KEY, email);
+    else window.localStorage.removeItem(SAVED_EMAIL_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** Six-digit one-time code. */
+export function makeOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
 }

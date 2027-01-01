@@ -451,7 +451,7 @@ test("lock: a PIN is set, checked and counted when wrong; clues flag a new devic
 
 /* ------------------------------------------------------------------ account */
 
-test("account: sign up once, sign in later, OTP is 6 digits, session is remembered", async () => {
+test("account v2: create, password, quick code, session and saved email", async () => {
   const store = new Map();
   globalThis.window = {
     localStorage: {
@@ -463,23 +463,37 @@ test("account: sign up once, sign in later, OTP is 6 digits, session is remember
   const account = await import("../src/lib/account.js");
 
   assert.equal(account.normaliseEmail("A@B.com "), "a@b.com");
+  assert.equal(account.normalisePhone("9876543210"), "+919876543210");
   assert.equal(account.normaliseEmail("nope"), "");
-  assert.equal(account.hasAccount("a@b.com"), false);
 
-  const created = account.signUp("A@B.com", "9876543210");
+  assert.equal(account.hasAccount("a@b.com"), false);
+  const created = account.createAccount({ email: "A@B.com", phone: "9876543210", channel: "email" });
   assert.equal(created.email, "a@b.com");
   assert.equal(created.phone, "+919876543210");
   assert.equal(account.hasAccount("a@b.com"), true);
-  assert.equal(account.signUp("a@b.com", "1111111111").phone, "+919876543210"); // no overwrite
 
-  const otp = account.makeOtp();
-  assert.match(otp, /^\d{6}$/);
+  assert.equal(account.hasPassword("a@b.com"), false);
+  assert.equal(account.setPassword("a@b.com", "123"), false); // too short
+  assert.equal(account.setPassword("a@b.com", "secret1"), true);
+  assert.equal(account.checkPassword("a@b.com", "secret1"), true);
+  assert.equal(account.checkPassword("a@b.com", "wrong"), false);
+
+  assert.equal(account.setQuickCode("a@b.com", "123456"), true);
+  assert.equal(account.checkQuickCode("a@b.com", "123456"), true);
+  assert.equal(account.checkQuickCode("a@b.com", "654321"), false);
+
+  assert.match(account.makeOtp(), /^\d{6}$/);
 
   assert.equal(account.getSession(), "");
   account.setSession("a@b.com");
   assert.equal(account.getSession(), "a@b.com");
   account.signOut();
   assert.equal(account.getSession(), "");
+
+  account.setSavedEmail("a@b.com");
+  assert.equal(account.getSavedEmail(), "a@b.com");
+  account.setSavedEmail("");
+  assert.equal(account.getSavedEmail(), "");
 
   delete globalThis.window;
 });

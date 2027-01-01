@@ -1687,3 +1687,9 @@ textarea {
   font-size: 0.72rem;
   margin-right: 6px;
 }
+
+.auth-remember {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
