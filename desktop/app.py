@@ -23,6 +23,8 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent import QUARANTINE_FROM_SCORE, score_file  # noqa: E402
+from assistant import ask as ask_assistant  # noqa: E402
+from i18n import LANGUAGES, t as tr  # noqa: E402
 from extras import (  # noqa: E402
     detect_bulk_copy,
     send_email_smtp,
@@ -50,6 +52,7 @@ CONFIG_PATH = Path.home() / ".cybersentinel-config.json"
 def load_config() -> dict:
     defaults = {
         "email": "", "phone": "", "smtp_password": "",
+        "language": "en", "assistant_key": "",
         "permissions": {"computer": True, "email": True, "scan": True},
     }
     try:
@@ -78,6 +81,7 @@ class App:
         self.root.configure(bg=BG)
 
         self.config = load_config()
+        self.lang = self.config.get("language", "en")
         self.results: list[dict] = []
         self.email_hits: list[dict] = []
         self.scanned = 0
@@ -100,10 +104,8 @@ class App:
                  fg=MUTED, bg="#0a111c").pack(pady=(0, 16))
 
         self.nav_buttons: dict[str, tk.Button] = {}
-        for key, label in (
-            ("dashboard", "Dashboard"), ("scan", "Scan"), ("alerts", "Alerts"),
-            ("email", "Email"), ("permissions", "Permissions"), ("settings", "Settings"),
-        ):
+        for key in ("dashboard", "scan", "alerts", "email", "permissions", "settings", "assistant"):
+            label = tr(self.lang, f"nav.{key}")
             button = tk.Button(self.side, text=label, anchor="w", padx=18, pady=8,
                                bd=0, bg="#0a111c", fg=INK, font=FONT,
                                activebackground="#16233a", activeforeground=CYAN,
@@ -121,6 +123,7 @@ class App:
         self._page_email()
         self._page_permissions()
         self._page_settings()
+        self._page_assistant()
 
         self.status = tk.Label(self.main, text="Ready.", fg=MUTED, bg=BG, anchor="w")
         self.status.pack(side="bottom", fill="x", padx=16, pady=(0, 8))
@@ -140,7 +143,7 @@ class App:
     # ------------------------------------------------------------ dashboard
     def _page_dashboard(self) -> None:
         page = self.pages["dashboard"]
-        tk.Label(page, text="Dashboard", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text=tr(self.lang, "dash.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
 
         card = tk.Frame(page, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
         card.pack(fill="x", padx=20, pady=10)
@@ -190,7 +193,7 @@ class App:
     # ----------------------------------------------------------------- scan
     def _page_scan(self) -> None:
         page = self.pages["scan"]
-        tk.Label(page, text="Scan a folder", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 8))
+        tk.Label(page, text=tr(self.lang, "scan.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 8))
 
         row = tk.Frame(page, bg=BG)
         row.pack(fill="x", padx=20)
@@ -389,7 +392,7 @@ class App:
     # --------------------------------------------------------------- alerts
     def _page_alerts(self) -> None:
         page = self.pages["alerts"]
-        tk.Label(page, text="Alerts", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text=tr(self.lang, "alerts.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
         tk.Label(page, text="What · Where · What it could damage", fg=MUTED, bg=BG).pack(anchor="w", padx=20)
 
         self.alert_list = tk.Listbox(page, bg=PANEL, fg=INK, bd=0, height=14,
@@ -436,7 +439,7 @@ class App:
     # ---------------------------------------------------------------- email
     def _page_email(self) -> None:
         page = self.pages["email"]
-        tk.Label(page, text="Email check (Gmail IMAP)", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text=tr(self.lang, "email.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
         tk.Label(page, text="Reads the last 25 emails and looks at attachment names only.", fg=MUTED, bg=BG).pack(anchor="w", padx=20)
 
         row = tk.Frame(page, bg=BG)
@@ -483,7 +486,7 @@ class App:
     # ---------------------------------------------------------- permissions
     def _page_permissions(self) -> None:
         page = self.pages["permissions"]
-        tk.Label(page, text="Permissions", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text=tr(self.lang, "perm.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
         tk.Label(page, text="You decide what CyberSentinel may touch.", fg=MUTED, bg=BG).pack(anchor="w", padx=20)
 
         self.perm_vars: dict[str, tk.BooleanVar] = {}
@@ -510,13 +513,23 @@ class App:
     # ------------------------------------------------------------- settings
     def _page_settings(self) -> None:
         page = self.pages["settings"]
-        tk.Label(page, text="Settings", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 8))
+        tk.Label(page, text=tr(self.lang, "settings.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 8))
+
+        lang_row = tk.Frame(page, bg=BG)
+        lang_row.pack(fill="x", padx=20, pady=(0, 8))
+        tk.Label(lang_row, text=tr(self.lang, "settings.language"), fg=INK, bg=BG, width=18, anchor="w").pack(side="left")
+        self.lang_var = tk.StringVar(value=self.lang)
+        picker = tk.OptionMenu(lang_row, self.lang_var, *[code for code, _ in LANGUAGES],
+                               command=self.change_language)
+        picker.config(bg=PANEL, fg=INK, highlightthickness=0, bd=0)
+        picker.pack(side="left")
 
         self.setting_vars: dict[str, tk.StringVar] = {}
         for key, label, hint in (
             ("email", "Email", "your Gmail address"),
             ("phone", "Mobile number", "for notifications (saved)"),
             ("smtp_password", "Gmail app password", "16 letters, from Google Account -> Security"),
+            ("assistant_key", "Assistant key", "OpenRouter API key (sk-or-...)"),
         ):
             row = tk.Frame(page, bg=BG)
             row.pack(fill="x", padx=20, pady=4)
@@ -535,6 +548,61 @@ class App:
                        command=self.toggle_autostart, fg=MUTED, bg=BG,
                        selectcolor=BG, activebackground=BG).pack(anchor="w", padx=20)
 
+
+    def change_language(self, code: str) -> None:
+        self.config["language"] = code
+        save_config(self.config)
+        for child in self.root.winfo_children():
+            child.destroy()
+        App(self.root)
+
+    # ------------------------------------------------------------- assistant
+    def _page_assistant(self) -> None:
+        page = self.pages["assistant"]
+        tk.Label(page, text=tr(self.lang, "assist.title"), font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 8))
+        tk.Label(page, text=tr(self.lang, "assist.empty"), fg=MUTED, bg=BG).pack(anchor="w", padx=20)
+
+        self.chat = tk.Text(page, height=18, bg=PANEL, fg=INK, bd=0, wrap="word", font=FONT)
+        self.chat.pack(fill="both", expand=True, padx=20, pady=8)
+        self.chat.config(state="disabled")
+        self.messages: list[dict] = []
+
+        row = tk.Frame(page, bg=BG)
+        row.pack(fill="x", padx=20, pady=(0, 12))
+        self.assist_var = tk.StringVar()
+        tk.Entry(row, textvariable=self.assist_var, bg=PANEL, fg=INK, bd=0, insertbackground=INK).pack(
+            side="left", fill="x", expand=True, ipady=6)
+        tk.Button(row, text=tr(self.lang, "assist.send"), command=self.send_assistant,
+                  bg=CYAN, fg="#04121a", font=FONT_B, bd=0, padx=14, pady=5).pack(side="left", padx=8)
+
+    def _append_chat(self, who: str, text: str) -> None:
+        self.chat.config(state="normal")
+        self.chat.insert("end", f"{who}: {text}\n\n")
+        self.chat.see("end")
+        self.chat.config(state="disabled")
+
+    def send_assistant(self) -> None:
+        question = self.assist_var.get().strip()
+        if not question:
+            return
+        key = self.config.get("assistant_key", "").strip()
+        if not key:
+            messagebox.showinfo("CyberSentinel", tr(self.lang, "assist.needkey"))
+            return
+        self.assist_var.set("")
+        self._append_chat("You", question)
+        self.messages.append({"role": "user", "content": question})
+
+        def worker() -> None:
+            try:
+                reply = ask_assistant(key, self.messages)
+            except Exception as exc:  # noqa: BLE001
+                reply = f"(error: {exc})"
+            self.messages.append({"role": "assistant", "content": reply})
+            self.root.after(0, lambda: self._append_chat("CyberSentinel", reply))
+
+        threading.Thread(target=worker, daemon=True).start()
+
     def save_settings(self) -> None:
         for key, var in self.setting_vars.items():
             self.config[key] = var.get().strip()
@@ -549,7 +617,43 @@ class App:
 
 def main() -> None:
     root = tk.Tk()
-    App(root)
+    root.title("CyberSentinel")
+    root.geometry("1120x720")
+    root.configure(bg=BG)
+
+    config = load_config()
+    lang = config.get("language", "en")
+
+    frame = tk.Frame(root, bg=BG)
+    frame.pack(fill="both", expand=True)
+
+    tk.Label(frame, text="CyberSentinel", font=("Segoe UI", 28, "bold"), fg=CYAN, bg=BG).pack(pady=(110, 4))
+    tk.Label(frame, text=tr(lang, "login.title"), font=("Segoe UI", 14, "bold"), fg=INK, bg=BG).pack()
+    tk.Label(frame, text=tr(lang, "login.sub"), fg=MUTED, bg=BG).pack(pady=(4, 18))
+
+    email_var = tk.StringVar(value=config.get("email", ""))
+    tk.Label(frame, text=tr(lang, "login.email"), fg=MUTED, bg=BG).pack()
+    tk.Entry(frame, textvariable=email_var, width=40, bg=PANEL, fg=INK, insertbackground=INK,
+             bd=0).pack(pady=6, ipady=6)
+
+    lang_var = tk.StringVar(value=lang)
+    lang_row = tk.Frame(frame, bg=BG)
+    lang_row.pack(pady=6)
+    tk.Label(lang_row, text=tr(lang, "login.language") + ":", fg=MUTED, bg=BG).pack(side="left")
+    tk.OptionMenu(lang_row, lang_var, *[code for code, _ in LANGUAGES]).pack(side="left", padx=6)
+
+    def go() -> None:
+        config["email"] = email_var.get().strip()
+        config["language"] = lang_var.get()
+        save_config(config)
+        frame.destroy()
+        App(root)
+
+    tk.Button(frame, text=tr(lang, "login.continue"), command=go, bg=CYAN, fg="#04121a",
+              font=FONT_B, bd=0, padx=16, pady=6).pack(pady=10)
+    tk.Button(frame, text=tr(lang, "login.skip"), command=go, bg=PANEL, fg=INK, bd=0,
+              padx=12, pady=4).pack()
+
     root.mainloop()
 
 
