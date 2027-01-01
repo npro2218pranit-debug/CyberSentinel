@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Icon from "./icons.jsx";
 import { useI18n } from "../lib/i18n.jsx";
+import { getAlerts } from "../lib/store.js";
 import {
   DEFAULT_MODEL,
   askAssistant,
@@ -28,8 +29,18 @@ export default function AssistantView() {
     const next = [...messages, { role: "user", content: question }];
     setMessages(next);
     setBusy(true);
+
+    const alerts = getAlerts();
+    const context = alerts.length
+      ? `Alerts on record: ${alerts.length}\n` +
+        alerts
+          .slice(0, 25)
+          .map((alert) => `- ${alert.severity} ${alert.score}/100 ${alert.title} (where: ${alert.entity})`)
+          .join("\n")
+      : "No alerts on record yet.";
+
     try {
-      const reply = await askAssistant(next);
+      const reply = await askAssistant(next, context);
       setMessages([...next, { role: "assistant", content: reply || "..." }]);
     } catch (err) {
       setError(

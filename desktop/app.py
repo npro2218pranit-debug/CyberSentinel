@@ -683,6 +683,24 @@ class App:
         self.chat.see("end")
         self.chat.config(state="disabled")
 
+    def _scan_context(self) -> str:
+        """A short text about the latest scan - the assistant's dashboard knowledge."""
+        lines = [f"Files scanned: {self.scanned}", f"Alerts: {len(self.results)}"]
+        for r in self.results[:25]:
+            reason = r["reasons"][0] if r.get("reasons") else ""
+            lines.append(
+                f"- {r['severity'].upper()} {r['score']}/100  {Path(r['path']).name}  "
+                f"(in {Path(r['path']).parent})  {reason}")
+        if self.email_hits:
+            lines.append(f"Email: {len(self.email_hits)} dangerous attachment(s): " + ", ".join(
+                h["attachment"] for h in self.email_hits[:10]))
+        if self.email_fraud:
+            lines.append(f"Fraud-looking emails: {len(self.email_fraud)}: " + ", ".join(
+                f["subject"][:60] for f in self.email_fraud[:10]))
+        if not self.results and not self.email_hits and not self.email_fraud:
+            lines.append("No scan has found anything yet.")
+        return "\n".join(lines)
+
     def send_assistant(self) -> None:
         question = self.assist_var.get().strip()
         if not question:
@@ -694,10 +712,11 @@ class App:
         self.assist_var.set("")
         self._append_chat("You", question)
         self.messages.append({"role": "user", "content": question})
+        context = self._scan_context()
 
         def worker() -> None:
             try:
-                reply = ask_assistant(key, self.messages)
+                reply = ask_assistant(key, self.messages, context=context)
             except Exception as exc:  # noqa: BLE001
                 reply = f"(error: {exc})"
             self.messages.append({"role": "assistant", "content": reply})

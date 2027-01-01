@@ -18,11 +18,18 @@ SYSTEM_PROMPT = (
 )
 
 
-def ask(api_key: str, messages: list[dict], model: str = DEFAULT_MODEL) -> str:
-    """messages: [{"role": "user"|"assistant", "content": "..."}] -> reply text."""
+def ask(api_key: str, messages: list[dict], model: str = DEFAULT_MODEL, context: str = "") -> str:
+    """messages: [{"role": "user"|"assistant", "content": "..."}] -> reply text.
+
+    context: a short text describing the latest scan (files, alerts, scores)
+    so the assistant can answer questions about the dashboard.
+    """
+    system = SYSTEM_PROMPT
+    if context:
+        system += "\n\nLatest scan data from the dashboard:\n" + context
     payload = {
         "model": model or DEFAULT_MODEL,
-        "messages": [{"role": "system", "content": SYSTEM_PROMPT}, *messages],
+        "messages": [{"role": "system", "content": system}, *messages],
     }
     request = urllib.request.Request(
         ENDPOINT,

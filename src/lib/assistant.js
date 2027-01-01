@@ -57,11 +57,12 @@ export function assistantReady() {
  * Send the conversation to the model and return the reply text.
  * messages: [{ role: "user" | "assistant", content: string }]
  */
-export async function askAssistant(messages) {
+export async function askAssistant(messages, context = "") {
   const settings = getAssistantSettings();
   if (!settings.apiKey) {
     throw new Error("no-key");
   }
+  const system = context ? `${SYSTEM_PROMPT}\n\nLatest dashboard data:\n${context}` : SYSTEM_PROMPT;
 
   const response = await fetch(ENDPOINT, {
     method: "POST",
@@ -71,7 +72,7 @@ export async function askAssistant(messages) {
     },
     body: JSON.stringify({
       model: settings.model,
-      messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
+      messages: [{ role: "system", content: system }, ...messages],
     }),
   });
 
