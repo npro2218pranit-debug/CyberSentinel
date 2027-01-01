@@ -31,6 +31,7 @@ from extras import (  # noqa: E402
     scan_browser_downloads,
     scan_data_breach,
     scan_email,
+    scan_email_fraud,
     set_autostart,
 )
 
@@ -84,8 +85,10 @@ class App:
         self.lang = self.config.get("language", "en")
         self.results: list[dict] = []
         self.email_hits: list[dict] = []
+        self.email_fraud: list[dict] = []
         self.scanned = 0
         self.scanning = False
+        self.watching = False
         self.queue: "queue.Queue[tuple]" = queue.Queue()
 
         self._build_shell()
@@ -212,6 +215,10 @@ class App:
         self.auto_quarantine = tk.BooleanVar(value=False)
         tk.Checkbutton(opts, text="Quarantine High/Critical files automatically", variable=self.auto_quarantine,
                        fg=MUTED, bg=BG, selectcolor=BG, activebackground=BG).pack(side="left")
+        self.watch_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(opts, text="Watch Downloads (new files)", variable=self.watch_var,
+                       command=self.toggle_watch, fg=MUTED, bg=BG,
+                       selectcolor=BG, activebackground=BG).pack(side="left", padx=10)
 
         columns = ("severity", "score", "file", "where", "reason")
         self.tree = ttk.Treeview(page, columns=columns, show="headings", height=15)
@@ -232,6 +239,41 @@ class App:
                   bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="right", padx=8)
         tk.Button(bottom, text="Data breach check", command=self.check_breach,
                   bg=PANEL, fg=INK, bd=0, padx=10, pady=4).pack(side="left")
+
+
+    def toggle_watch(self) -> None:
+        """Watch the Downloads folder and scan every new file as it appears."""
+        self.watching = bool(self.watch_var.get())
+        if self.watching:
+            threading.Thread(target=self._watch_worker, daemon=True).start()
+            self.set_status("Watching Downloads - new files are scanned as they arrive.")
+
+    def _watch_worker(self) -> None:
+        downloads = Path.home() / "Downloads"
+        seen: dict[str, float] = {}
+        while self.watching:
+            try:
+                for path in downloads.rglob("*"):
+                    try:
+                        if not path.is_file():
+                            continue
+                        mtime = path.stat().st_mtime
+                    except OSError:
+                        continue
+                    if seen.get(str(path)) == mtime:
+                        continue
+                    seen[str(path)] = mtime
+                    result = score_file(path)
+                    if result:
+                        result["path"] = str(path)
+                        self.queue.put(("hit", result))
+                        if result["severity"] == "critical":
+                            self.root.after(0, lambda r=result: messagebox.showwarning(
+                                "CyberSentinel - new dangerous file",
+                                f"{Path(r['path']).name} was downloaded and looks critical ({r['score']}/100)."))
+            except OSError:
+                pass
+            time.sleep(10)
 
     def browse(self) -> None:
         chosen = filedialog.askdirectory(title="Choose a folder to scan")
@@ -482,26 +524,36 @@ class App:
         def worker() -> None:
             try:
                 hits = scan_email(address, password, limit=25)
+                fraud = scan_email_fraud(address, password, limit=25)
             except Exception as exc:  # noqa: BLE001
-                self.root.after(0, lambda e=exc: messagebox.showerror("CyberSentinel", f"Could not read the mailbox: {type(e).__name__}: {e}"))
+                self.root.after(0, lambda e=exc: messagebox.showerror(
+                    "CyberSentinel", f"Could not read the mailbox: {type(e).__name__}: {e}"))
                 return
-            self.root.after(0, lambda: self._email_done(hits))
+            self.root.after(0, lambda: self._email_done(hits, fraud))
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _email_done(self, hits: list[dict]) -> None:
+    def _email_done(self, hits: list[dict], fraud: list[dict] | None = None) -> None:
+        fraud = fraud or []
         self.email_hits = hits
+        self.email_fraud = fraud
         self.email_list.delete(0, "end")
         if not hits:
             self.email_list.insert("end", "No dangerous attachments in the last 25 emails.")
         for h in hits:
             self.email_list.insert("end", f"{h['attachment']}  -  {h['reason']}  (from {h['from']})")
+        if fraud:
+            self.email_list.insert("end", "")
+            self.email_list.insert("end", f"Fraud-looking emails ({len(fraud)}):")
+            for f in fraud:
+                self.email_list.insert("end", f"  {f['subject'][:60]}  -  {f['reason']}  (from {f['from']})")
         self.refresh_alerts()
-        self.set_status(f"Email check finished: {len(hits)} suspicious attachment(s)")
-        self._email_check_report(hits)
+        self.set_status(
+            f"Email check finished: {len(hits)} suspicious attachment(s), {len(fraud)} fraud-looking email(s)")
+        self._email_check_report(hits, fraud)
 
-    def _email_check_report(self, hits: list[dict]) -> None:
-        """Email the result of the check - including 'no dangerous attachments found'."""
+    def _email_check_report(self, hits: list[dict], fraud: list[dict] | None = None) -> None:
+        """Email the result of the check - including 'nothing dangerous found'."""
         if not self.config["permissions"].get("email", True):
             return
         address = self.config.get("email", "").strip()
@@ -509,12 +561,19 @@ class App:
         if not address or not password:
             return
 
-        if hits:
-            lines = [f"{h['attachment']} - {h['reason']} (from {h['from']})" for h in hits]
-            body = "Email check finished. Dangerous attachments found:\n\n" + "\n".join(lines)
-            subject = f"CyberSentinel: {len(hits)} dangerous email attachment(s)"
+        fraud = fraud or []
+        lines = [f"{h['attachment']} - {h['reason']} (from {h['from']})" for h in hits]
+        fraud_lines = [f"{f['subject']} - {f['reason']} (from {f['from']})" for f in fraud]
+        if hits or fraud:
+            parts = ["Email check finished."]
+            if hits:
+                parts.append("Dangerous attachments found:\n" + "\n".join(lines))
+            if fraud:
+                parts.append("Fraud-looking emails:\n" + "\n".join(fraud_lines))
+            body = "\n\n".join(parts)
+            subject = f"CyberSentinel: {len(hits)} dangerous attachment(s), {len(fraud)} fraud email(s)"
         else:
-            body = "Email check finished. No dangerous attachments found in the last 25 emails."
+            body = "Email check finished. No dangerous attachments and no fraud-looking emails in the last 25 emails."
             subject = "CyberSentinel: no dangerous attachments found"
 
         def worker() -> None:
@@ -689,10 +748,12 @@ def main() -> None:
         frame.destroy()
         App(root)
 
-    tk.Button(frame, text=tr(lang, "login.continue"), command=go, bg=CYAN, fg="#04121a",
-              font=FONT_B, bd=0, padx=16, pady=6).pack(pady=10)
-    tk.Button(frame, text=tr(lang, "login.skip"), command=go, bg=PANEL, fg=INK, bd=0,
-              padx=12, pady=4).pack()
+    tk.Button(frame, text="Create an account", command=go, bg=CYAN, fg="#04121a",
+              font=FONT_B, bd=0, padx=16, pady=6).pack(pady=(10, 4))
+    tk.Button(frame, text="I already have an account", command=go, bg=PANEL, fg=INK, bd=0,
+              padx=16, pady=6).pack()
+    tk.Button(frame, text=tr(lang, "login.skip"), command=go, bg=BG, fg=MUTED, bd=0,
+              padx=12, pady=4).pack(pady=(8, 0))
 
     root.mainloop()
 

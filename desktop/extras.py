@@ -241,3 +241,64 @@ def send_email_smtp(address: str, app_password: str, to: str, subject: str, body
         return True
     except Exception:  # noqa: BLE001
         return False
+
+
+# ------------------------------------------------------ fraud email check
+
+FRAUD_WORDS = (
+    "lottery", "winner", "prize", "urgent", "verify your account", "account suspended",
+    "kyc", "click here", "limited time", "act now", "bank account", "otp", "refund",
+    "claim", "congratulations", "free gift", "bitcoin", "crypto", "investment",
+    "loan approved", "work from home", "password expired", "unusual login",
+)
+
+
+def _plain_text(message) -> str:
+    """First ~2000 characters of the text parts of a message."""
+    chunks: list[str] = []
+    for part in message.walk():
+        if part.get_content_type() in ("text/plain", "text/html"):
+            try:
+                payload = part.get_payload(decode=True) or b""
+                chunks.append(payload.decode(errors="ignore"))
+            except Exception:  # noqa: BLE001
+                continue
+        if sum(len(c) for c in chunks) > 2000:
+            break
+    return " ".join(chunks)[:2000].lower()
+
+
+def scan_email_fraud(address: str, app_password: str, limit: int = 25) -> list[dict]:
+    """Look for scam / fraud wording in the newest emails."""
+    findings: list[dict] = []
+    mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+    mail.login(address, app_password)
+    try:
+        mail.select("INBOX", readonly=True)
+        try:
+            status, data = mail.search("UTF-8", "ALL")
+        except TypeError:
+            status, data = mail.search(None, "ALL")
+        if status != "OK" or not data or not data[0]:
+            return findings
+        ids = data[0].split()[-limit:]
+        for num in reversed(ids):
+            status, raw = mail.fetch(num, "(RFC822)")
+            if status != "OK" or not raw or not isinstance(raw[0], tuple) or len(raw[0]) < 2:
+                continue
+            message = email.message_from_bytes(raw[0][1])
+            subject = _decode(message.get("Subject"))
+            sender = _decode(message.get("From"))
+            text = (subject + " " + _plain_text(message)).lower()
+            hits = [word for word in FRAUD_WORDS if word in text]
+            if hits:
+                findings.append({
+                    "subject": subject, "from": sender,
+                    "reason": "fraud words: " + ", ".join(hits[:4]),
+                })
+    finally:
+        try:
+            mail.logout()
+        except Exception:  # noqa: BLE001
+            pass
+    return findings
