@@ -54,9 +54,10 @@ def load_config() -> dict:
     }
     try:
         if CONFIG_PATH.exists():
-            saved = json.loads(CONFIG_PATH.read_text())
+            saved = json.loads(CONFIG_PATH.read_text()) or {}
+            saved_permissions = saved.pop("permissions", {}) or {}
             defaults.update(saved)
-            defaults["permissions"].update(saved.get("permissions", {}))
+            defaults["permissions"].update(saved_permissions)
     except Exception:  # noqa: BLE001
         pass
     return defaults
