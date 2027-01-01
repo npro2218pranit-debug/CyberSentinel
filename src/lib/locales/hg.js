@@ -418,4 +418,6 @@ export default {
   "conn.summary": "{total} mein se {n} connectors on hain.",
 
   "modules.alertCount": "{n} alerts",
+
+  "dash.scanNow": "Abhi scan karo",
 };

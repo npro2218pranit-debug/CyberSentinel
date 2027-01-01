@@ -424,4 +424,6 @@ export default {
   "conn.summary": "{n} of {total} connectors are on.",
 
   "modules.alertCount": "{n} alerts",
+
+  "dash.scanNow": "Scan now",
 };

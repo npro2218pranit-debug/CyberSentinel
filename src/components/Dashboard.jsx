@@ -152,7 +152,13 @@ export default function Dashboard({
         <div className="panel risk-panel">
           <div className="panel-head">
             <h2>{t("dash.risk")}</h2>
-            <span className="chip">{t("risk.method")}</span>
+            <div className="risk-actions">
+              <span className="chip">{t("risk.method")}</span>
+              <button className="btn btn-primary" type="button" onClick={onDemoScan} disabled={scanning}>
+                {scanning ? <span className="spinner" /> : <Icon name="zap" size={16} />}
+                {scanning ? t("dash.scanning") : t("dash.scanNow")}
+              </button>
+            </div>
           </div>
 
           <div className="risk-body">
