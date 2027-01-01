@@ -427,4 +427,16 @@ export default {
   "scan.allow": "Allow karo aur scan karo",
   "scan.deny": "Abhi nahi",
   "alerts.clearAll": "Saare alerts saaf karo",
+
+  "perm.title": "Permissions",
+  "perm.note": "Tum decide karte ho CyberSentinel kya touch kar sakta hai",
+  "perm.on": "Allowed",
+  "perm.off": "Blocked",
+  "perm.computer.name": "Computer files",
+  "perm.computer.desc": "Jo files/folder tum chunte ho unhe scan karo (desktop collector padhta hai).",
+  "perm.email.name": "Email",
+  "perm.email.desc": "Critical alert par tumhare email par notification bhejo.",
+  "perm.scan.name": "Scans",
+  "perm.scan.desc": "Scan now button ko scan karne do.",
+  "app.alertEmailed": "Critical alerts {email} par bhej diye.",
 };

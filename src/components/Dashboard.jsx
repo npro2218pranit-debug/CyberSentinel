@@ -4,6 +4,7 @@ import { EmptyState, Gauge, SeverityBadge, formatNumber, formatTime, timeAgo } f
 import { useI18n } from "../lib/i18n.jsx";
 import { getAlerts } from "../lib/store.js";
 import { CONNECTORS, connectorState } from "../lib/connectors.js";
+import { isAllowed } from "../lib/permissions.js";
 import {
   buildSmsText,
   getAlertSettings,
@@ -142,6 +143,7 @@ export default function Dashboard({
 }) {
   const { t } = useI18n();
   const [askScan, setAskScan] = useState(false);
+  const scanAllowed = isAllowed("scan");
   const { risk, totals, severity_counts, modules } = dashboard;
   const hasData = totals.alerts > 0 || totals.runs > 0;
   const severityTotal =
@@ -155,7 +157,7 @@ export default function Dashboard({
             <h2>{t("dash.risk")}</h2>
             <div className="risk-actions">
               <span className="chip">{t("risk.method")}</span>
-              <button className="btn btn-primary" type="button" onClick={() => setAskScan(true)} disabled={scanning}>
+              <button className="btn btn-primary" type="button" onClick={() => setAskScan(true)} disabled={scanning || !scanAllowed}>
                 {scanning ? <span className="spinner" /> : <Icon name="zap" size={16} />}
                 {scanning ? t("dash.scanning") : t("dash.scanNow")}
               </button>

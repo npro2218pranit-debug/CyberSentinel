@@ -433,4 +433,16 @@ export default {
   "scan.allow": "Allow and scan",
   "scan.deny": "Not now",
   "alerts.clearAll": "Clear all alerts",
+
+  "perm.title": "Permissions",
+  "perm.note": "You decide what CyberSentinel may touch",
+  "perm.on": "Allowed",
+  "perm.off": "Blocked",
+  "perm.computer.name": "Computer files",
+  "perm.computer.desc": "Scan files and folders you pick (the desktop collector reads them).",
+  "perm.email.name": "Email",
+  "perm.email.desc": "Send notification emails to your saved address when a critical alert fires.",
+  "perm.scan.name": "Scans",
+  "perm.scan.desc": "Allow the Scan now button to run a scan.",
+  "app.alertEmailed": "Critical alerts emailed to {email}.",
 };

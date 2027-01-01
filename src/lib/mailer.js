@@ -51,11 +51,8 @@ export function mailerConfigured() {
   return Boolean(s.serviceId && s.templateId && s.publicKey);
 }
 
-/**
- * Send the 6-digit code to an email address.
- * Returns { ok, reason }.
- */
-export async function sendCodeEmail(toEmail, code) {
+/** Send any message to an email address through the EmailJS template. */
+export async function sendEmail(toEmail, subject, message, code = "") {
   const s = getMailerSettings();
   if (!s.serviceId || !s.templateId || !s.publicKey) {
     return { ok: false, reason: "not-configured" };
@@ -69,16 +66,21 @@ export async function sendCodeEmail(toEmail, code) {
         service_id: s.serviceId,
         template_id: s.templateId,
         user_id: s.publicKey,
-        template_params: {
-          to_email: toEmail,
-          code,
-          subject: "CyberSentinel security code",
-          message: `Your CyberSentinel code is ${code}. It expires in 10 minutes. If you did not ask for it, ignore this email.`,
-        },
+        template_params: { to_email: toEmail, subject, message, code },
       }),
     });
     return response.ok ? { ok: true, reason: "" } : { ok: false, reason: `service said ${response.status}` };
   } catch (error) {
     return { ok: false, reason: error.message || "network error" };
   }
+}
+
+/** Send the 6-digit code to an email address. Returns { ok, reason }. */
+export async function sendCodeEmail(toEmail, code) {
+  return sendEmail(
+    toEmail,
+    "CyberSentinel security code",
+    `Your CyberSentinel code is ${code}. It expires in 10 minutes. If you did not ask for it, ignore this email.`,
+    code,
+  );
 }

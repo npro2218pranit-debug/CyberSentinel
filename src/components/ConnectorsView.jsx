@@ -2,6 +2,7 @@ import { useState } from "react";
 import Icon from "./icons.jsx";
 import { CONNECTORS, connectorState, setConnectorEnabled } from "../lib/connectors.js";
 import { useI18n } from "../lib/i18n.jsx";
+import { PERMISSIONS, getPermissions, setPermission } from "../lib/permissions.js";
 
 const CONNECTOR_ICONS = {
   demo: "play",
@@ -16,6 +17,7 @@ export default function ConnectorsView({ onGoToAnalyze }) {
   const { t } = useI18n();
   const [, bump] = useState(0);
   const state = connectorState();
+  const perms = getPermissions();
 
   return (
     <div className="view">
@@ -26,6 +28,36 @@ export default function ConnectorsView({ onGoToAnalyze }) {
         </div>
         <span className="chip chip-green">{t("conn.note")}</span>
       </div>
+
+      <section className="panel permissions-panel">
+        <div className="panel-head">
+          <h2>{t("perm.title")}</h2>
+          <span className="chip">{t("perm.note")}</span>
+        </div>
+        <div className="permission-grid">
+          {PERMISSIONS.map((perm) => {
+            const on = Boolean(perms[perm.id]);
+            return (
+              <div key={perm.id} className="permission-card">
+                <div>
+                  <strong>{t(perm.nameKey)}</strong>
+                  <p className="muted small">{t(perm.descKey)}</p>
+                </div>
+                <button
+                  type="button"
+                  className={`btn ${on ? "btn-ghost" : "btn-primary"}`}
+                  onClick={() => {
+                    setPermission(perm.id, !on);
+                    bump((value) => value + 1);
+                  }}
+                >
+                  {on ? t("perm.on") : t("perm.off")}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="connector-grid">
         {CONNECTORS.map((connector) => {

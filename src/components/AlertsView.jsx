@@ -112,6 +112,7 @@ export default function AlertsView({ version, initialModule = "all", focusId = n
                   className={`alert-row ${selected && selected.id === alert.id ? "selected" : ""}`}
                   onClick={() => setSelectedId(alert.id)}
                 >
+                  <span className={`alert-dot dot-${alert.severity}`} aria-hidden="true" />
                   <SeverityBadge severity={alert.severity} small />
                   <span className="alert-main">
                     <span className="alert-title">{alert.title}</span>
