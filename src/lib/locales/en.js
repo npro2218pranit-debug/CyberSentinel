@@ -445,4 +445,7 @@ export default {
   "perm.scan.name": "Scans",
   "perm.scan.desc": "Allow the Scan now button to run a scan.",
   "app.alertEmailed": "Critical alerts emailed to {email}.",
+
+  "perm.emailExtraPlaceholder": "Another email for scan alerts",
+  "perm.emailExtraSave": "Save email",
 };

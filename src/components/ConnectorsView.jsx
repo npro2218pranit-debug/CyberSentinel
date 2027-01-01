@@ -2,7 +2,13 @@ import { useState } from "react";
 import Icon from "./icons.jsx";
 import { CONNECTORS, connectorState, setConnectorEnabled } from "../lib/connectors.js";
 import { useI18n } from "../lib/i18n.jsx";
-import { PERMISSIONS, getPermissions, setPermission } from "../lib/permissions.js";
+import {
+  PERMISSIONS,
+  getPermissions,
+  getSecurityEmail,
+  setPermission,
+  setSecurityEmail,
+} from "../lib/permissions.js";
 
 const CONNECTOR_ICONS = {
   demo: "play",
@@ -18,6 +24,7 @@ export default function ConnectorsView({ onGoToAnalyze }) {
   const [, bump] = useState(0);
   const state = connectorState();
   const perms = getPermissions();
+  const [securityEmail, setSecurityEmailState] = useState(() => getSecurityEmail());
 
   return (
     <div className="view">
@@ -42,6 +49,27 @@ export default function ConnectorsView({ onGoToAnalyze }) {
                 <div>
                   <strong>{t(perm.nameKey)}</strong>
                   <p className="muted small">{t(perm.descKey)}</p>
+                  {perm.id === "email" ? (
+                    <div className="mobile-row permission-email">
+                      <input
+                        type="email"
+                        placeholder={t("perm.emailExtraPlaceholder")}
+                        value={securityEmail}
+                        onChange={(event) => setSecurityEmailState(event.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => {
+                          const saved = setSecurityEmail(securityEmail);
+                          setSecurityEmailState(saved);
+                          bump((value) => value + 1);
+                        }}
+                      >
+                        {t("perm.emailExtraSave")}
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
                 <button
                   type="button"

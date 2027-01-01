@@ -10,7 +10,7 @@ import SafetyView from "./components/SafetyView.jsx";
 import LockScreen from "./components/LockScreen.jsx";
 import AuthScreen from "./components/AuthScreen.jsx";
 import { getSession } from "./lib/account.js";
-import { isAllowed } from "./lib/permissions.js";
+import { getSecurityEmail, isAllowed } from "./lib/permissions.js";
 import { mailerConfigured, sendEmail } from "./lib/mailer.js";
 import { buildSmsText } from "./lib/notify.js";
 import { getLock } from "./lib/lock.js";
@@ -62,14 +62,14 @@ export default function App() {
 
         // critical alerts -> email the saved address, if allowed and set up
         const criticals = result.alerts.filter((alert) => alert.severity === "critical");
-        const to = getSession();
-        if (criticals.length > 0 && to && isAllowed("email") && mailerConfigured()) {
-          sendEmail(
-            to,
-            `CyberSentinel: ${criticals.length} critical alert(s)`,
-            buildSmsText(criticals.slice(0, 3), result.risk),
-          ).then((sent) => {
-            if (sent.ok) notify("info", t("app.alertEmailed", { email: to }));
+        const recipients = [getSession(), getSecurityEmail()].filter(Boolean);
+        if (criticals.length > 0 && recipients.length > 0 && isAllowed("email") && mailerConfigured()) {
+          const subject = `CyberSentinel: ${criticals.length} critical alert(s)`;
+          const body = buildSmsText(criticals.slice(0, 3), result.risk);
+          recipients.forEach((to) => {
+            sendEmail(to, subject, body).then((sent) => {
+              if (sent.ok) notify("info", t("app.alertEmailed", { email: to }));
+            });
           });
         }
       } catch (error) {

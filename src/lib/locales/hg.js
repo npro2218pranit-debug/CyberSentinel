@@ -439,4 +439,7 @@ export default {
   "perm.scan.name": "Scans",
   "perm.scan.desc": "Scan now button ko scan karne do.",
   "app.alertEmailed": "Critical alerts {email} par bhej diye.",
+
+  "perm.emailExtraPlaceholder": "Scan alerts ke liye doosra email",
+  "perm.emailExtraSave": "Email save karo",
 };

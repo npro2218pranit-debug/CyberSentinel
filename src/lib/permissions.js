@@ -45,3 +45,27 @@ export function setPermission(id, allowed) {
 export function isAllowed(id) {
   return Boolean(getPermissions()[id]);
 }
+
+/* --------------------------------------------- extra email for scan alerts */
+
+const EMAIL_KEY = "cybersentinel.securityemail.v1";
+
+export function getSecurityEmail() {
+  try {
+    return window.localStorage.getItem(EMAIL_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setSecurityEmail(value) {
+  const email = String(value || "").trim().toLowerCase();
+  const clean = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+  try {
+    if (clean) window.localStorage.setItem(EMAIL_KEY, clean);
+    else window.localStorage.removeItem(EMAIL_KEY);
+  } catch {
+    // ignore
+  }
+  return clean;
+}

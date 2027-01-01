@@ -16,14 +16,14 @@ import hg from "./locales/hg.js";
 
 /** Add a language: create locales/<code>.js, import it here, add a row. */
 export const LANGUAGES = [
-  { code: "en", name: "English", native: "English" },
   { code: "hi", name: "Hindi", native: "हिन्दी" },
-  { code: "mr", name: "Marathi", native: "मराठी" },
-  { code: "ta", name: "Tamil", native: "தமிழ்" },
-  { code: "bn", name: "Bengali", native: "বাংলা" },
+  { code: "en", name: "English", native: "English" },
   // Hinglish is informal (Roman script), not an official language - it is here
   // because most of our users already think in it.
   { code: "hg", name: "Hinglish", native: "Hinglish" },
+  { code: "mr", name: "Marathi", native: "मराठी" },
+  { code: "ta", name: "Tamil", native: "தமிழ்" },
+  { code: "bn", name: "Bengali", native: "বাংলা" },
 ];
 
 export const DEFAULT_LANGUAGE = "en";
