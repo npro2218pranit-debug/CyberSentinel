@@ -422,4 +422,6 @@ export default {
 
   "conn.open": "Open connectors",
   "conn.summary": "{n} of {total} connectors are on.",
+
+  "modules.alertCount": "{n} alerts",
 };

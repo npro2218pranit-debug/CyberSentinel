@@ -1005,9 +1005,17 @@ textarea {
 /* ---------------------------------------------------------------- modules */
 
 .module-panels {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(620px, 1fr));
   gap: 16px;
+  align-items: start;
+}
+
+.module-head-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
 }
 
 .module-panel-head {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Icon, { MODULE_ICONS } from "./icons.jsx";
 import { ENGINES, MODULE_IDS } from "../engines/index.js";
-import { analyze } from "../lib/store.js";
+import { analyze, getAlerts } from "../lib/store.js";
 import { useI18n } from "../lib/i18n.jsx";
 
 /** How many rule lines each engine has in the language files (rules.<id>.0 … n). */
@@ -10,6 +10,7 @@ const RULE_COUNTS = { network: 5, malware: 6, data_theft: 5, password: 4, ransom
 export default function ModulesView({ onAnalyzed, notify, onOpenModule }) {
   const { t } = useI18n();
   const [running, setRunning] = useState(null);
+  const alerts = getAlerts();
 
   function runSample(moduleId) {
     const engine = ENGINES[moduleId];
@@ -56,9 +57,16 @@ export default function ModulesView({ onAnalyzed, notify, onOpenModule }) {
                   <h2>{t(`module.${moduleId}.name`)}</h2>
                   <p className="muted">{t(`module.${moduleId}.desc`)}</p>
                 </div>
-                <button className="link" type="button" onClick={() => onOpenModule(moduleId)}>
-                  {t("modules.viewAlerts")}
-                </button>
+                <div className="module-head-right">
+                  <span className="chip">
+                    {t("modules.alertCount", {
+                      n: alerts.filter((alert) => alert.module === moduleId).length,
+                    })}
+                  </span>
+                  <button className="link" type="button" onClick={() => onOpenModule(moduleId)}>
+                    {t("modules.viewAlerts")}
+                  </button>
+                </div>
               </div>
 
               <div className="module-panel-body">

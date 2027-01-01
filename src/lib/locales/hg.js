@@ -416,4 +416,6 @@ export default {
 
   "conn.open": "Connectors kholo",
   "conn.summary": "{total} mein se {n} connectors on hain.",
+
+  "modules.alertCount": "{n} alerts",
 };
