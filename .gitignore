@@ -6,3 +6,7 @@ dist-ssr/
 .idea/
 
 # dist/ is committed on purpose: it is the ready-to-publish website.
+
+# python
+__pycache__/
+*.pyc
