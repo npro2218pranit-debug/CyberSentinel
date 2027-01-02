@@ -515,3 +515,52 @@ def scan_email_all(address: str, app_password: str, limit: int = 25) -> dict:
         except Exception:  # noqa: BLE001
             pass
     return {"attachments": attachments, "fraud": fraud}
+
+
+# ------------------------------------------------------- Windows Defender
+
+def _mpcmdrun():
+    import os
+    for base in (os.environ.get("ProgramFiles", "C:/Program Files"),
+                 os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")):
+        exe = Path(base) / "Windows Defender" / "MpCmdRun.exe"
+        if exe.exists():
+            return exe
+    return None
+
+
+def defender_status() -> dict:
+    """Is Windows Defender on, is real-time protection on, when updated."""
+    import json as _json
+    import subprocess
+
+    try:
+        done = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "Get-MpComputerStatus | ConvertTo-Json"],
+            capture_output=True, text=True, timeout=60)
+        data = _json.loads(done.stdout or "{}")
+        return {
+            "antivirus": bool(data.get("AntivirusEnabled")),
+            "realtime": bool(data.get("RealTimeProtectionEnabled")),
+            "updated": str(data.get("AntivirusSignatureLastUpdated", "")),
+            "version": str(data.get("AntivirusSignatureVersion", "")),
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"error": str(exc)}
+
+
+def defender_scan(scan_type: int = 1, path: str = "") -> str:
+    """Run Windows Defender: 1 = quick, 2 = full, 3 = a single file/folder."""
+    import subprocess
+
+    exe = _mpcmdrun()
+    if not exe:
+        return "Windows Defender (MpCmdRun.exe) was not found on this PC."
+    args = [str(exe), "-Scan", "-ScanType", str(scan_type)]
+    if scan_type == 3 and path:
+        args += ["-File", path]
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, timeout=3600)
+        return ((done.stdout or "") + (done.stderr or "")).strip()[-900:] or "Scan finished."
+    except Exception as exc:  # noqa: BLE001
+        return f"Defender scan failed: {exc}"

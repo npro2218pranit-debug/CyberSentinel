@@ -32,6 +32,8 @@ from extras import (  # noqa: E402
     scan_browser_downloads,
     scan_data_breach,
     scan_email_all,
+    defender_status,
+    defender_scan,
     list_installed_apps,
     check_installed_apps,
     scan_failed_logins,
@@ -112,7 +114,7 @@ class App:
                  fg=MUTED, bg="#0a111c").pack(pady=(0, 16))
 
         self.nav_buttons: dict[str, tk.Button] = {}
-        for key in ("dashboard", "scan", "alerts", "email", "apps", "permissions", "settings", "assistant"):
+        for key in ("dashboard", "scan", "alerts", "email", "apps", "antivirus", "permissions", "settings", "assistant"):
             label = tr(self.lang, f"nav.{key}")
             button = tk.Button(self.side, text=label, anchor="w", padx=18, pady=8,
                                bd=0, bg="#0a111c", fg=INK, font=FONT,
@@ -132,6 +134,7 @@ class App:
         self._page_permissions()
         self._page_settings()
         self._page_apps()
+        self._page_antivirus()
         self._page_assistant()
 
         self.status = tk.Label(self.main, text="Ready.", fg=MUTED, bg=BG, anchor="w")
@@ -790,6 +793,60 @@ class App:
             publisher = app.get("publisher") or "no publisher"
             self.apps_list.insert("end", f"{app['name']}  ({publisher}){mark}")
         self.set_status(f"Apps scan finished: {len(apps)} programs, {len(flags)} flagged")
+
+
+    # ------------------------------------------------------------ antivirus
+    def _page_antivirus(self) -> None:
+        page = self.pages["antivirus"]
+        tk.Label(page, text="Antivirus (Windows Defender)", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text="CyberSentinel uses the real antivirus that Windows already has. It can show its status and start a scan.",
+                 fg=MUTED, bg=BG).pack(anchor="w", padx=20)
+
+        self.defender_text = tk.Label(page, text="Press 'Check status'.", fg=INK, bg=BG, font=FONT)
+        self.defender_text.pack(anchor="w", padx=20, pady=12)
+
+        row = tk.Frame(page, bg=BG)
+        row.pack(anchor="w", padx=20)
+        tk.Button(row, text="Check status", command=self.check_defender, bg=PANEL, fg=INK, bd=0,
+                  padx=12, pady=5).pack(side="left")
+        tk.Button(row, text="Quick scan (Defender)", command=lambda: self.run_defender(1), bg=CYAN,
+                  fg="#04121a", font=FONT_B, bd=0, padx=12, pady=5).pack(side="left", padx=8)
+        tk.Button(row, text="Full scan (Defender)", command=lambda: self.run_defender(2), bg=PANEL, fg=INK,
+                  bd=0, padx=12, pady=5).pack(side="left")
+
+        self.defender_out = tk.Text(page, height=16, bg=PANEL, fg=INK, bd=0, wrap="word", font=FONT)
+        self.defender_out.pack(fill="both", expand=True, padx=20, pady=12)
+        self.defender_out.config(state="disabled")
+
+    def check_defender(self) -> None:
+        def worker() -> None:
+            info = defender_status()
+            if "error" in info:
+                text = f"Could not read Windows Defender status: {info['error']}"
+            else:
+                text = (f"Antivirus enabled: {'yes' if info['antivirus'] else 'no'}\n"
+                        f"Real-time protection: {'on' if info['realtime'] else 'off'}\n"
+                        f"Signature version: {info['version'] or '-'}\n"
+                        f"Last updated: {info['updated'] or '-'}")
+            self.root.after(0, lambda: self.defender_text.config(text=text))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def run_defender(self, scan_type: int) -> None:
+        self.set_status("Windows Defender is scanning... this can take a few minutes.")
+        self.defender_out.config(state="normal")
+        self.defender_out.delete("1.0", "end")
+        self.defender_out.insert("end", "Scanning with Windows Defender...\n")
+        self.defender_out.config(state="disabled")
+
+        def worker() -> None:
+            result = defender_scan(scan_type)
+            def show() -> None:
+                self.defender_out.config(state="normal")
+                self.defender_out.insert("end", result)
+                self.defender_out.config(state="disabled")
+                self.set_status("Defender scan finished.")
+            self.root.after(0, show)
+        threading.Thread(target=worker, daemon=True).start()
 
     # ------------------------------------------------------------- assistant
     def _page_assistant(self) -> None:
