@@ -18,7 +18,7 @@ jobs:
       - run: pip install pyinstaller
       # --onedir (a folder of files) is flagged far less often by antivirus
       # than --onefile (one packed exe), which is what heuristics dislike.
-      - run: pyinstaller --onedir --windowed --name CyberSentinel desktop/app.py
+      - run: pyinstaller --onedir --windowed --name CyberSentinel --icon desktop\icon.ico --add-data "desktop/icon.ico;." desktop/app.py
       # a real installer (Inno Setup): puts the app in %LOCALAPPDATA%\Programs\CyberSentinel
       - run: choco install innosetup -y --no-progress
       - run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'

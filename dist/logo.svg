@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="CyberSentinel">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1b2e"/>
+      <stop offset="1" stop-color="#050c17"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2ee6f6"/>
+      <stop offset="1" stop-color="#0e93a8"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="58" fill="none" stroke="url(#ring)" stroke-opacity="0.55" stroke-width="4"/>
+
+  <!-- radar arcs behind the shield -->
+  <path d="M46 118a82 82 0 0 1 164 0" fill="none" stroke="#22d3ee" stroke-opacity="0.28" stroke-width="6" stroke-linecap="round"/>
+  <path d="M68 118a60 60 0 0 1 120 0" fill="none" stroke="#22d3ee" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- shield -->
+  <path d="M128 46l62 22v52c0 40-25 66-62 80-37-14-62-40-62-80V68l62-22z" fill="url(#shield)"/>
+  <path d="M128 46l62 22v52c0 40-25 66-62 80-37-14-62-40-62-80V68l62-22z" fill="none" stroke="#04121a" stroke-opacity="0.35" stroke-width="4"/>
+
+  <!-- check mark -->
+  <path d="M96 128l22 22 44-48" fill="none" stroke="#04121a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

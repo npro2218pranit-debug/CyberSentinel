@@ -867,11 +867,23 @@ class App:
             messagebox.showinfo("CyberSentinel", "Start-with-Windows works on Windows only.")
 
 
+def _asset(name: str) -> Path:
+    """A file that ships next to the app (works from source and from the exe)."""
+    base = getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
+    return Path(base) / name
+
+
 def main() -> None:
     root = tk.Tk()
     root.title("CyberSentinel")
     root.geometry("1120x720")
     root.configure(bg=BG)
+    try:
+        icon = _asset("icon.ico")
+        if icon.exists():
+            root.iconbitmap(str(icon))
+    except Exception:  # noqa: BLE001
+        pass
 
     config = load_config()
     lang = config.get("language", "en")
