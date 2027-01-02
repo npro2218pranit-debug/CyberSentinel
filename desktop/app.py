@@ -873,12 +873,44 @@ def _asset(name: str) -> Path:
     return Path(base) / name
 
 
+# ----------------------------------------------------------------- tray icon
+
+_tray_icon = None
+
+
+def hide_to_tray(root: tk.Tk) -> None:
+    """Closing the window keeps the app running in the system tray."""
+    global _tray_icon
+    try:
+        import pystray
+        from PIL import Image
+    except Exception:  # noqa: BLE001
+        root.destroy()          # no tray available - close normally
+        return
+
+    root.withdraw()
+    if _tray_icon is not None:
+        return
+    try:
+        image = Image.open(_asset("icon.ico"))
+        menu = pystray.Menu(
+            pystray.MenuItem("Open CyberSentinel", lambda icon, item: root.after(0, root.deiconify), default=True),
+            pystray.MenuItem("Quit", lambda icon, item: (icon.stop(), root.after(0, root.destroy))),
+        )
+        _tray_icon = pystray.Icon("CyberSentinel", image, "CyberSentinel is running in the background", menu)
+        _tray_icon.run_detached()
+    except Exception:  # noqa: BLE001
+        root.deiconify()
+
+
+
 def run_app() -> None:
     """Build the login window and start the Tk main loop."""
     root = tk.Tk()
     root.title("CyberSentinel")
     root.geometry("1120x720")
     root.configure(bg=BG)
+    root.protocol("WM_DELETE_WINDOW", lambda: hide_to_tray(root))
     try:
         icon = _asset("icon.ico")
         if icon.exists():
