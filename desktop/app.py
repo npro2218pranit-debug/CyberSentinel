@@ -873,7 +873,8 @@ def _asset(name: str) -> Path:
     return Path(base) / name
 
 
-def main() -> None:
+def run_app() -> None:
+    """Build the login window and start the Tk main loop."""
     root = tk.Tk()
     root.title("CyberSentinel")
     root.geometry("1120x720")
@@ -968,6 +969,22 @@ def main() -> None:
               padx=12, pady=4).pack(pady=(8, 0))
 
     root.mainloop()
+
+
+def main() -> None:
+    """Keep the app alive: if it crashes, log the error and start again."""
+    log = Path.home() / ".cybersentinel-error.log"
+    while True:
+        try:
+            run_app()
+            return                      # closed normally by the user
+        except Exception as exc:        # noqa: BLE001
+            try:
+                with log.open("a") as handle:
+                    handle.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {type(exc).__name__}: {exc}\n")
+            except OSError:
+                pass
+            time.sleep(3)               # restart after a short pause
 
 
 if __name__ == "__main__":
