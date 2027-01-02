@@ -564,3 +564,71 @@ def defender_scan(scan_type: int = 1, path: str = "") -> str:
         return ((done.stdout or "") + (done.stderr or "")).strip()[-900:] or "Scan finished."
     except Exception as exc:  # noqa: BLE001
         return f"Defender scan failed: {exc}"
+
+
+# ------------------------------------------------------------ link guard
+
+SCAM_WORDS = ("login-verify", "secure-verify", "account-verify", "verify-account", "free-gift",
+              "lottery", "prize", "claim-now", "kyc-update", "otp-verify", "update-kyc", "win-")
+SCAM_TLDS = (".xyz", ".top", ".click", ".loan", ".work", ".gq", ".tk", ".ml", ".cf")
+BRANDS = ("paypal", "google", "gmail", "amazon", "flipkart", "whatsapp", "instagram", "facebook",
+          "microsoft", "sbi", "hdfc", "icici", "paytm", "phonepe", "irctc", "netflix")
+
+
+def _looks_like_brand(domain: str) -> str:
+    """Return the brand this domain imitates, or ''."""
+    import re
+    core = domain.split(".")[0].replace("-", "")
+    for brand in BRANDS:
+        if brand in core and core != brand:
+            return brand
+        if core != brand and len(core) == len(brand) and sum(a != b for a, b in zip(core, brand)) == 1:
+            return brand
+    if re.match(r"^(www\.)?[a-z]{2,}\.", domain) and any(w in domain for w in ("verify", "secure", "login", "update")):
+        return "a brand"
+    return ""
+
+
+def check_link(url: str) -> dict:
+    """Score a link: danger / suspicious / safe, with the reasons."""
+    from urllib.parse import urlparse
+
+    text = str(url or "").strip()
+    if not text:
+        return {"verdict": "safe", "score": 0, "reasons": []}
+    if "://" not in text:
+        text = "http://" + text
+    try:
+        parts = urlparse(text)
+    except Exception:  # noqa: BLE001
+        return {"verdict": "suspicious", "score": 50, "reasons": ["not a readable link"]}
+
+    host = (parts.hostname or "").lower()
+    reasons: list[str] = []
+    score = 0
+
+    if parts.scheme != "https":
+        score += 25
+        reasons.append("not https (the connection is not encrypted)")
+    if host.replace(".", "").isdigit():
+        score += 40
+        reasons.append("the address is a bare IP number")
+    if any(host.endswith(tld) for tld in SCAM_TLDS):
+        score += 30
+        reasons.append("unusual domain ending")
+    for word in SCAM_WORDS:
+        if word in text.lower():
+            score += 30
+            reasons.append(f"scam wording in the link: {word}")
+            break
+    brand = _looks_like_brand(host)
+    if brand and host.split(".")[0] != brand:
+        score += 45
+        reasons.append(f"looks like it imitates {brand}")
+    if host.count(".") > 3 or len(host) > 45:
+        score += 15
+        reasons.append("very long address")
+
+    score = min(score, 100)
+    verdict = "danger" if score >= 60 else "suspicious" if score >= 30 else "safe"
+    return {"verdict": verdict, "score": score, "host": host, "reasons": reasons}

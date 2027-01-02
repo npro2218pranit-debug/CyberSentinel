@@ -33,6 +33,7 @@ from extras import (  # noqa: E402
     scan_data_breach,
     scan_email_all,
     defender_status,
+    check_link,
     defender_scan,
     list_installed_apps,
     check_installed_apps,
@@ -100,6 +101,7 @@ class App:
 
         self._build_shell()
         self.show("dashboard")
+        self.root.after(2000, self._clipboard_tick)
         self.root.after(100, self._drain)
 
     # ---------------------------------------------------------------- shell
@@ -114,7 +116,7 @@ class App:
                  fg=MUTED, bg="#0a111c").pack(pady=(0, 16))
 
         self.nav_buttons: dict[str, tk.Button] = {}
-        for key in ("dashboard", "scan", "alerts", "email", "apps", "antivirus", "permissions", "settings", "assistant"):
+        for key in ("dashboard", "scan", "alerts", "email", "apps", "antivirus", "links", "permissions", "settings", "assistant"):
             label = tr(self.lang, f"nav.{key}")
             button = tk.Button(self.side, text=label, anchor="w", padx=18, pady=8,
                                bd=0, bg="#0a111c", fg=INK, font=FONT,
@@ -135,6 +137,7 @@ class App:
         self._page_settings()
         self._page_apps()
         self._page_antivirus()
+        self._page_links()
         self._page_assistant()
 
         self.status = tk.Label(self.main, text="Ready.", fg=MUTED, bg=BG, anchor="w")
@@ -847,6 +850,69 @@ class App:
                 self.set_status("Defender scan finished.")
             self.root.after(0, show)
         threading.Thread(target=worker, daemon=True).start()
+
+
+    # ------------------------------------------------------------ link guard
+    def _page_links(self) -> None:
+        page = self.pages["links"]
+        tk.Label(page, text="Link guard", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text="Paste a link to check it, or let the app watch your clipboard and stop a fraud link.",
+                 fg=MUTED, bg=BG).pack(anchor="w", padx=20)
+
+        row = tk.Frame(page, bg=BG)
+        row.pack(fill="x", padx=20, pady=10)
+        self.link_var = tk.StringVar()
+        tk.Entry(row, textvariable=self.link_var, bg=PANEL, fg=INK, bd=0, insertbackground=INK).pack(
+            side="left", fill="x", expand=True, ipady=6)
+        tk.Button(row, text="Check link", command=self.check_link_now, bg=CYAN, fg="#04121a",
+                  font=FONT_B, bd=0, padx=12, pady=5).pack(side="left", padx=8)
+
+        self.link_guard_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(page, text="Guard links (watch what I copy and stop a fraud link)",
+                       variable=self.link_guard_var, command=self.toggle_link_guard,
+                       fg=INK, bg=BG, selectcolor=BG, activebackground=BG).pack(anchor="w", padx=20)
+
+        self.link_result = tk.Label(page, text="", fg=INK, bg=BG, font=FONT, justify="left", anchor="w")
+        self.link_result.pack(anchor="w", padx=20, pady=14)
+
+    def check_link_now(self) -> None:
+        info = check_link(self.link_var.get())
+        colour = {"danger": SEV["critical"], "suspicious": SEV["high"], "safe": SEV["low"]}[info["verdict"]]
+        reasons = "\n".join("  - " + r for r in info["reasons"]) or "  nothing suspicious"
+        self.link_result.config(
+            text=f"{info['verdict'].upper()}  ({info['score']}/100)\n{reasons}", fg=colour)
+
+    def toggle_link_guard(self) -> None:
+        self.link_guard_on = bool(self.link_guard_var.get())
+        if self.link_guard_on:
+            self._clipboard_tick()
+            self.set_status("Link guard is watching your clipboard.")
+        else:
+            self.set_status("Link guard is off.")
+
+    def _clipboard_tick(self) -> None:
+        """Every 2 s: if a fraud link was copied, stop it (clear the clipboard) and warn."""
+        if getattr(self, "link_guard_on", False):
+            try:
+                text = self.root.clipboard_get()
+            except Exception:  # noqa: BLE001
+                text = ""
+            text = (text or "").strip()
+            if text and text != getattr(self, "last_clip", "") and ("." in text) and len(text) < 500:
+                self.last_clip = text
+                if text.lower().startswith(("http://", "https://", "www.")) or "." in text.split("/")[0]:
+                    info = check_link(text)
+                    if info["verdict"] == "danger":
+                        try:
+                            self.root.clipboard_clear()
+                            self.root.clipboard_append(" ")
+                        except Exception:  # noqa: BLE001
+                            pass
+                        reasons = "; ".join(info["reasons"][:3])
+                        self.root.after(0, lambda: messagebox.showwarning(
+                            "CyberSentinel - fraud link stopped",
+                            f"That link looks like fraud and was removed from your clipboard:\n{text[:120]}\n\n{reasons}"))
+        self.root.after(2000, self._clipboard_tick)
 
     # ------------------------------------------------------------- assistant
     def _page_assistant(self) -> None:
