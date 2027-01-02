@@ -79,6 +79,8 @@ def save_config(config: dict) -> None:
 
 class App:
     def __init__(self, root: tk.Tk) -> None:
+        global CURRENT_APP
+        CURRENT_APP = self
         self.root = root
         self.root.title("CyberSentinel")
         self.root.geometry("1120x720")
@@ -876,6 +878,7 @@ def _asset(name: str) -> Path:
 # ----------------------------------------------------------------- tray icon
 
 _tray_icon = None
+CURRENT_APP = None
 
 
 def hide_to_tray(root: tk.Tk) -> None:
@@ -889,6 +892,16 @@ def hide_to_tray(root: tk.Tk) -> None:
         return
 
     root.withdraw()
+
+    # while hidden, act like an agent: keep watching Downloads in the background
+    app = CURRENT_APP
+    if app is not None and not getattr(app, "watching", False):
+        try:
+            app.watch_var.set(True)
+            app.toggle_watch()
+        except Exception:  # noqa: BLE001
+            pass
+
     if _tray_icon is not None:
         return
     try:
