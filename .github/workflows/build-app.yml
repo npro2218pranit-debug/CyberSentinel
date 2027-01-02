@@ -27,4 +27,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: CyberSentinel-installer
-          path: Output\CyberSentinel-Setup.exe
+          path: Output\CyberSentinel-Setup-*.exe
