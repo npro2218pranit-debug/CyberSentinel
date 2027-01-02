@@ -4,7 +4,7 @@ STRINGS = {
     "en": {
         "nav.dashboard": "Dashboard", "nav.scan": "Scan", "nav.alerts": "Alerts",
         "nav.email": "Email", "nav.permissions": "Permissions", "nav.settings": "Settings",
-        "nav.assistant": "Assistant",
+        "nav.assistant": "Assistant", "nav.apps": "Apps",
         "login.title": "Welcome to CyberSentinel", "login.sub": "Enter your email to start.",
         "login.email": "Email", "login.continue": "Continue", "login.skip": "Continue without an email",
         "login.language": "Language",
@@ -20,7 +20,7 @@ STRINGS = {
     "hi": {
         "nav.dashboard": "डैशबोर्ड", "nav.scan": "स्कैन", "nav.alerts": "अलर्ट",
         "nav.email": "ईमेल", "nav.permissions": "अनुमतियाँ", "nav.settings": "सेटिंग्स",
-        "nav.assistant": "सहायक",
+        "nav.assistant": "सहायक", "nav.apps": "ऐप्स",
         "login.title": "CyberSentinel में स्वागत है", "login.sub": "शुरू करने के लिए अपना ईमेल डालें।",
         "login.email": "ईमेल", "login.continue": "आगे बढ़ें", "login.skip": "बिना ईमेल आगे बढ़ें",
         "login.language": "भाषा",
@@ -36,7 +36,7 @@ STRINGS = {
     "hg": {
         "nav.dashboard": "Dashboard", "nav.scan": "Scan", "nav.alerts": "Alerts",
         "nav.email": "Email", "nav.permissions": "Permissions", "nav.settings": "Settings",
-        "nav.assistant": "Assistant",
+        "nav.assistant": "Assistant", "nav.apps": "Apps",
         "login.title": "CyberSentinel mein swagat hai", "login.sub": "Shuru karne ke liye email daalo.",
         "login.email": "Email", "login.continue": "Aage badho", "login.skip": "Bina email aage badho",
         "login.language": "Bhasha",

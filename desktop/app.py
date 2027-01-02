@@ -31,8 +31,9 @@ from extras import (  # noqa: E402
     send_email_smtp,
     scan_browser_downloads,
     scan_data_breach,
-    scan_email,
-    scan_email_fraud,
+    scan_email_all,
+    list_installed_apps,
+    check_installed_apps,
     scan_failed_logins,
     set_autostart,
 )
@@ -109,7 +110,7 @@ class App:
                  fg=MUTED, bg="#0a111c").pack(pady=(0, 16))
 
         self.nav_buttons: dict[str, tk.Button] = {}
-        for key in ("dashboard", "scan", "alerts", "email", "permissions", "settings", "assistant"):
+        for key in ("dashboard", "scan", "alerts", "email", "apps", "permissions", "settings", "assistant"):
             label = tr(self.lang, f"nav.{key}")
             button = tk.Button(self.side, text=label, anchor="w", padx=18, pady=8,
                                bd=0, bg="#0a111c", fg=INK, font=FONT,
@@ -128,6 +129,7 @@ class App:
         self._page_email()
         self._page_permissions()
         self._page_settings()
+        self._page_apps()
         self._page_assistant()
 
         self.status = tk.Label(self.main, text="Ready.", fg=MUTED, bg=BG, anchor="w")
@@ -614,8 +616,9 @@ class App:
 
         def worker() -> None:
             try:
-                hits = scan_email(address, password, limit=25)
-                fraud = scan_email_fraud(address, password, limit=25)
+                result = scan_email_all(address, password, limit=25)
+                hits = result["attachments"]
+                fraud = result["fraud"]
             except Exception as exc:  # noqa: BLE001
                 self.root.after(0, lambda e=exc: messagebox.showerror(
                     "CyberSentinel", f"Could not read the mailbox: {type(e).__name__}: {e}"))
@@ -746,6 +749,45 @@ class App:
         for child in self.root.winfo_children():
             child.destroy()
         App(self.root)
+
+
+    # ----------------------------------------------------------------- apps
+    def _page_apps(self) -> None:
+        page = self.pages["apps"]
+        tk.Label(page, text="Installed apps", font=FONT_H, fg=INK, bg=BG).pack(anchor="w", padx=20, pady=(18, 4))
+        tk.Label(page, text="Programs installed on this PC (Windows registry) - suspicious names and unknown publishers are flagged.",
+                 fg=MUTED, bg=BG).pack(anchor="w", padx=20)
+
+        row = tk.Frame(page, bg=BG)
+        row.pack(fill="x", padx=20, pady=8)
+        tk.Button(row, text="Scan installed apps", command=self.check_apps, bg=CYAN, fg="#04121a",
+                  font=FONT_B, bd=0, padx=14, pady=5).pack(side="left")
+
+        self.apps_list = tk.Listbox(page, bg=PANEL, fg=INK, bd=0, height=18, font=FONT)
+        self.apps_list.pack(fill="both", expand=True, padx=20, pady=8)
+
+    def check_apps(self) -> None:
+        self.set_status("Reading the installed programs...")
+
+        def worker() -> None:
+            apps = list_installed_apps()
+            flags = check_installed_apps(apps)
+            self.root.after(0, lambda: self._apps_done(apps, flags))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apps_done(self, apps: list[dict], flags: list[dict]) -> None:
+        self.apps_list.delete(0, "end")
+        if not apps:
+            self.apps_list.insert("end", "No installed programs found (this works on Windows).")
+            return
+        flagged = {f["name"]: f["reason"] for f in flags}
+        self.apps_list.insert("end", f"{len(apps)} installed programs - {len(flags)} flagged")
+        for app in sorted(apps, key=lambda a: a["name"].lower()):
+            mark = "  !! " + flagged[app["name"]] if app["name"] in flagged else ""
+            publisher = app.get("publisher") or "no publisher"
+            self.apps_list.insert("end", f"{app['name']}  ({publisher}){mark}")
+        self.set_status(f"Apps scan finished: {len(apps)} programs, {len(flags)} flagged")
 
     # ------------------------------------------------------------- assistant
     def _page_assistant(self) -> None:

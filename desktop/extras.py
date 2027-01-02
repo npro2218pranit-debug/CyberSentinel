@@ -401,3 +401,117 @@ def scan_failed_logins() -> list[dict]:
                 "source": source,
             })
     return findings
+
+
+# ------------------------------------------------------- installed programs
+
+APP_KEYWORDS = ("crack", "keygen", "hack", "cheat", "torrent", "mod menu", "aimbot", "bypass")
+
+
+def list_installed_apps() -> list[dict]:
+    """Programs installed for this user (Windows registry), name + publisher."""
+    apps: list[dict] = []
+    try:
+        import winreg
+    except ImportError:
+        return apps
+
+    roots = [
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+    ]
+    for hive, path in roots:
+        try:
+            key = winreg.OpenKey(hive, path)
+        except OSError:
+            continue
+        with key:
+            index = 0
+            while True:
+                try:
+                    sub = winreg.EnumKey(key, index)
+                    index += 1
+                except OSError:
+                    break
+                try:
+                    with winreg.OpenKey(key, sub) as item:
+                        def value(name: str) -> str:
+                            try:
+                                return str(winreg.QueryValueEx(item, name)[0])
+                            except OSError:
+                                return ""
+                        name = value("DisplayName")
+                        if not name:
+                            continue
+                        apps.append({
+                            "name": name,
+                            "publisher": value("Publisher"),
+                            "version": value("DisplayVersion"),
+                            "installed": value("InstallDate"),
+                            "location": value("InstallLocation"),
+                        })
+                except OSError:
+                    continue
+    return apps
+
+
+def check_installed_apps(apps: list[dict]) -> list[dict]:
+    """Flag apps with suspicious names or no publisher."""
+    flags: list[dict] = []
+    for app in apps:
+        name = app["name"].lower()
+        hits = [word for word in APP_KEYWORDS if word in name]
+        if hits:
+            flags.append({"name": app["name"], "reason": "suspicious name: " + ", ".join(hits)})
+        elif not app.get("publisher"):
+            flags.append({"name": app["name"], "reason": "no publisher listed"})
+    return flags
+
+
+# ------------------------------------------------ one-pass email check (fast)
+
+def scan_email_all(address: str, app_password: str, limit: int = 25) -> dict:
+    """One IMAP login, one pass over the newest mails: attachments + fraud."""
+    attachments: list[dict] = []
+    fraud: list[dict] = []
+    mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+    mail.login(address, app_password)
+    try:
+        mail.select("INBOX", readonly=True)
+        try:
+            status, data = mail.search("UTF-8", "ALL")
+        except TypeError:
+            status, data = mail.search(None, "ALL")
+        if status != "OK" or not data or not data[0]:
+            return {"attachments": attachments, "fraud": fraud}
+        ids = data[0].split()[-limit:]
+        for num in reversed(ids):
+            status, raw = mail.fetch(num, "(RFC822)")
+            if status != "OK" or not raw or not isinstance(raw[0], tuple) or len(raw[0]) < 2:
+                continue
+            message = email.message_from_bytes(raw[0][1])
+            subject = _decode(message.get("Subject"))
+            sender = _decode(message.get("From"))
+
+            for part in message.walk():
+                filename = part.get_filename()
+                if not filename:
+                    continue
+                filename = _decode(filename)
+                reason = suspicious_name(filename)
+                if reason:
+                    attachments.append({"subject": subject, "from": sender,
+                                        "attachment": filename, "reason": reason})
+
+            text = (subject + " " + _plain_text(message)).lower()
+            hits = [word for word in FRAUD_WORDS if word in text]
+            if hits:
+                fraud.append({"subject": subject, "from": sender,
+                              "reason": "fraud words: " + ", ".join(hits[:4])})
+    finally:
+        try:
+            mail.logout()
+        except Exception:  # noqa: BLE001
+            pass
+    return {"attachments": attachments, "fraud": fraud}

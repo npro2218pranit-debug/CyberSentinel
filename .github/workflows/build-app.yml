@@ -19,13 +19,11 @@ jobs:
       # --onedir (a folder of files) is flagged far less often by antivirus
       # than --onefile (one packed exe), which is what heuristics dislike.
       - run: pyinstaller --onedir --windowed --name CyberSentinel desktop/app.py
-      - run: Compress-Archive -Path dist\CyberSentinel\* -DestinationPath CyberSentinel-windows.zip
       # a real installer (Inno Setup): puts the app in %LOCALAPPDATA%\Programs\CyberSentinel
       - run: choco install innosetup -y --no-progress
       - run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
+      # only the installer is published - every file the app needs is inside it
       - uses: actions/upload-artifact@v4
         with:
-          name: CyberSentinel-windows
-          path: |
-            CyberSentinel-windows.zip
-            Output\CyberSentinel-Setup.exe
+          name: CyberSentinel-installer
+          path: Output\CyberSentinel-Setup.exe
