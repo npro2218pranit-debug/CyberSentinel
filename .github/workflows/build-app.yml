@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "desktop/**"
+      - "installer.iss"
       - ".github/workflows/build-app.yml"
   workflow_dispatch:
 
