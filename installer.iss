@@ -4,7 +4,7 @@
 ; an uninstaller in Settings -> Apps.
 
 #define MyAppName "CyberSentinel"
-#define MyAppVersion "1.0"
+#define MyAppVersion "2.0"
 #define MyAppPublisher "Team Sentinel Squads - Sagar Public School"
 #define MyAppExeName "CyberSentinel.exe"
 
@@ -17,7 +17,7 @@ DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
-OutputBaseFilename=CyberSentinel-Setup
+OutputBaseFilename=CyberSentinel-Setup-2.0
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
